@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # The protocol package needs no Apple framework, so it runs on Linux too
+  # (swift-crypto stands in for CryptoKit there).
+  core-linux:
+    runs-on: ubuntu-latest
+    container: swift:6.0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: swift test --package-path Packages/IShellCore
+
+  # The same tests with the real CryptoKit, then the app itself.
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: swift test --package-path Packages/IShellCore
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - run: >
+          xcodebuild build -project IShell.xcodeproj -scheme IShell
+          -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO
