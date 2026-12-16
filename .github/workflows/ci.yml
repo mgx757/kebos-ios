@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # The protocol package needs no Apple framework, so it runs on Linux too
+  # (swift-crypto stands in for CryptoKit there).
+  core-linux:
+    runs-on: ubuntu-latest
+    container: swift:6.0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: swift test --package-path Packages/IShellCore
+
+  # The same tests with the real CryptoKit, then the app itself.
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: swift test --package-path Packages/IShellCore
+      - run: python3 scripts/check-strings.py
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - run: >
+          xcodebuild build -project IShell.xcodeproj -scheme IShell
+          -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO
+      # An .ipa with no signature, for installing on your own iPhone with
+      # Sideloadly (it signs with your Apple ID). It is not for the App Store.
+      - name: Build an unsigned .ipa
+        run: |
+          xcodebuild archive -project IShell.xcodeproj -scheme IShell \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/IShell.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }}
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$RUNNER_TEMP/IShell.xcarchive/Products/Applications/IShell.app" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/IShell-unsigned.ipa" Payload)
+          unzip -l IShell-unsigned.ipa | tail -3
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: IShell-unsigned-ipa
+          path: IShell-unsigned.ipa
+          retention-days: 14
