@@ -1,8 +1,9 @@
 # i-shell
 
-A SwiftUI app — currently a "Hello, World" starter.
+A SwiftUI app for iPhone.
 
-Open `Package.swift` in Xcode 15+ and run.
+Run `xcodegen generate`, then open `IShell.xcodeproj`. Development, versioning and
+release instructions (for people and AI agents) are in [AGENTS.md](AGENTS.md).
 
 ## Protocol package
 
