@@ -1,0 +1,174 @@
+import Foundation
+
+/// The network under a `Client`: a stream of bytes to and from the PC. The app
+/// provides one over TLS with the certificate pinned; tests provide a pipe.
+public protocol Transport: Sendable {
+    func send(_ data: Data) async throws
+    /// The next bytes to arrive, possibly part of a frame. Throws when the
+    /// connection has ended.
+    func receive() async throws -> Data
+    func close()
+}
+
+/// The phone's key. The real one lives in the Secure Enclave and asks for
+/// Face ID when it signs.
+public protocol DeviceKey: Sendable {
+    /// 65 bytes: `04 ‖ X ‖ Y`.
+    var publicKey: Data { get }
+    /// 64 bytes: `r ‖ s`, a signature of SHA-256 of `message`.
+    func sign(_ message: Data) async throws -> Data
+}
+
+public enum ClientError: Error, Equatable {
+    /// The connection ended.
+    case closed
+    /// The PC answered with an `error`.
+    case refused(WireCode, String)
+    /// Bytes that are not a frame or a message of this version.
+    case badMessage
+    /// A message that doesn't belong at this step.
+    case unexpected(String)
+    /// The PC doesn't speak version 1.
+    case unsupportedProtocol
+    /// The key or a parameter could not be put into a signature.
+    case cannotSign
+}
+
+/// One connection to OLUZA Shell: the handshake, pairing, sign-in, and then the
+/// messages both ways. It never touches the network itself, only its
+/// `Transport`.
+public actor Client {
+    private let transport: Transport
+    private let appVersion: String
+    private var buffer = FrameBuffer(limit: Limits.preAuthFrame)
+    private var nextId: UInt64 = 1
+    private var connection = Data()
+
+    public init(transport: Transport, appVersion: String) {
+        self.transport = transport
+        self.appVersion = appVersion
+    }
+
+    // MARK: Pairing and sign-in
+
+    /// Pairs this phone with the PC that showed `invite`, then returns the id
+    /// the PC gave it. `onCode` gets the six digits the PC shows too, for the
+    /// user to compare before pressing Allow there. The PC ends the connection
+    /// after this, and the phone connects again and signs in.
+    public func pair(
+        invite: PairingInvite, deviceName: String, key: DeviceKey,
+        onCode: @Sendable (String) -> Void
+    ) async throws -> String {
+        let challenge = try await handshake()
+        guard
+            let transcript = Transcript.pair(
+                cert: invite.certSha256, connection: challenge.connection,
+                token: invite.token, publicKey: key.publicKey)
+        else { throw ClientError.cannotSign }
+        let signature = try await key.sign(transcript)
+        try await send(
+            .pair(Pair(token: invite.token, publicKey: key.publicKey,
+                       deviceName: deviceName, signature: signature)))
+        guard case let .pairPending(pending) = try await next().body else {
+            throw ClientError.unexpected("pairPending")
+        }
+        onCode(pending.code)
+        guard case let .paired(paired) = try await next().body else {
+            throw ClientError.unexpected("paired")
+        }
+        return paired.deviceId
+    }
+
+    /// Signs in as a phone that was paired before. Returns the tiers it holds.
+    public func signIn(deviceId: String, certSha256: Data, key: DeviceKey) async throws -> [Tier] {
+        guard let device = Hex.decode(deviceId), device.count == 16 else {
+            throw ClientError.cannotSign
+        }
+        let challenge = try await handshake()
+        let transcript = Transcript.auth(
+            cert: certSha256, connection: challenge.connection,
+            nonce: challenge.nonce, device: device)
+        try await send(.auth(Auth(deviceId: deviceId, signature: try await key.sign(transcript))))
+        guard case let .ready(ready) = try await next().body else {
+            throw ClientError.unexpected("ready")
+        }
+        buffer.limit = Limits.maxFrame
+        return ready.tiers
+    }
+
+    /// The connection label that signed actions must carry.
+    public var connectionLabel: Data { connection }
+
+    // MARK: After sign-in
+
+    /// Sends a message and returns the id it carries, which the PC's reply
+    /// repeats.
+    @discardableResult
+    public func send(_ body: Body) async throws -> UInt64 {
+        let id = nextId
+        nextId += 1
+        try await transport.send(Wire.frame(Envelope(id: id, body: body)))
+        return id
+    }
+
+    /// The next message from the PC, `error` included. A `ping` is answered
+    /// with a `pong` and not returned.
+    public func receive() async throws -> Envelope {
+        while true {
+            let envelope = try await read()
+            if case .ping = envelope.body {
+                try await transport.send(Wire.frame(Envelope(id: envelope.id, body: .pong)))
+                continue
+            }
+            return envelope
+        }
+    }
+
+    public func close() {
+        transport.close()
+    }
+
+    // MARK: Inside
+
+    private func handshake() async throws -> Challenge {
+        try await send(.hello(Hello(app: "ishell", appVersion: appVersion)))
+        guard case let .hello(hello) = try await next().body else {
+            throw ClientError.unexpected("hello")
+        }
+        guard hello.protocol.contains(Limits.version) else { throw ClientError.unsupportedProtocol }
+        guard case let .challenge(challenge) = try await next().body else {
+            throw ClientError.unexpected("challenge")
+        }
+        connection = challenge.connection
+        return challenge
+    }
+
+    /// The next message, where an `error` from the PC is thrown.
+    private func next() async throws -> Envelope {
+        let envelope = try await read()
+        if case let .error(error) = envelope.body {
+            throw ClientError.refused(error.code, error.message)
+        }
+        return envelope
+    }
+
+    private func read() async throws -> Envelope {
+        while true {
+            let payload: Data?
+            do {
+                payload = try buffer.next()
+            } catch {
+                throw ClientError.badMessage
+            }
+            if let payload {
+                switch Wire.parse(payload) {
+                case let .message(envelope): return envelope
+                case .invalid, .unsupportedVersion: throw ClientError.badMessage
+                case .unknownType: continue  // a later PC may know more
+                }
+            } else {
+                buffer.append(try await transport.receive())
+            }
+        }
+    }
+}
