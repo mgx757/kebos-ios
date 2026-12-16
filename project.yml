@@ -1,6 +1,7 @@
 name: IShell
 options:
   bundleIdPrefix: com.mgx757
+  developmentLanguage: en
   deploymentTarget:
     iOS: "17.0"
 settings:

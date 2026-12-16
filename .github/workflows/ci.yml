@@ -23,6 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: swift test --package-path Packages/IShellCore
+      - run: python3 scripts/check-strings.py
       - run: brew install xcodegen
       - run: xcodegen generate
       - run: >
