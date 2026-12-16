@@ -7,35 +7,113 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		418F289DF3152153689E1E8C /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD71F125C5C8B844E90122C7 /* ContentView.swift */; };
+		1F0D17B8B2CFF90A4D5D7CEC /* PairedPC.swift in Sources */ = {isa = PBXBuildFile; fileRef = B39E725FD88B907C1C407003 /* PairedPC.swift */; };
+		22E5FD360FD9B14C3856235B /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C382C5D818B2B53472D88F52 /* RootView.swift */; };
+		2739D9220143E593BCA2B576 /* IShellApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54B419B83DC5E8531E4AC604 /* IShellApp.swift */; };
 		534EB059AF75C4800DAB3661 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4A028CBB7209A72C41893D96 /* Assets.xcassets */; };
-		F25426D22F83A1FA67D0FF78 /* IShellApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 113265CAF699C0CF13D03071 /* IShellApp.swift */; };
+		5C733E44BE56C1760ABD2FD7 /* DeviceKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4FD3C08330379AC19E9CCA6 /* DeviceKeys.swift */; };
+		9CF4FBDD738D26E1CF40EBE7 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA937018417C3EA7C0CC5128 /* DashboardView.swift */; };
+		B2CD7DAF8724D0B017D19005 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 28C4BD0A76D0EDC6F35AB948 /* Localizable.strings */; };
+		BBDCA39C6BA43DAC6A52FB91 /* IShellCore in Frameworks */ = {isa = PBXBuildFile; productRef = C287C60D5DE8401813725307 /* IShellCore */; };
+		D2EB74B6AEB2E4859264A497 /* PinnedTLSTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32573776C84BE00D8AB98630 /* PinnedTLSTransport.swift */; };
+		D984D8D2892DEBB89C07D02F /* ScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7E654BE3C7B2003B3BC1C74 /* ScannerView.swift */; };
+		DB0A0826DA6A4F1F2A155ADC /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A8FF7310D5D65C7B6F9F35F /* AppModel.swift */; };
+		E8387D8E642EB5C357DD60FC /* PairView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA22B0B8EEB3FEDC779F940A /* PairView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		113265CAF699C0CF13D03071 /* IShellApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IShellApp.swift; sourceTree = "<group>"; };
+		2A8FF7310D5D65C7B6F9F35F /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		32573776C84BE00D8AB98630 /* PinnedTLSTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinnedTLSTransport.swift; sourceTree = "<group>"; };
 		4A028CBB7209A72C41893D96 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		4C9873063C63404C96A6FD3F /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		54B419B83DC5E8531E4AC604 /* IShellApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IShellApp.swift; sourceTree = "<group>"; };
+		5A1594B988667791A6CA7342 /* IShellCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = IShellCore; path = Packages/IShellCore; sourceTree = SOURCE_ROOT; };
 		5C28D0E14CC350EA27DB8E7D /* IShell.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = IShell.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		DD71F125C5C8B844E90122C7 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		B39E725FD88B907C1C407003 /* PairedPC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairedPC.swift; sourceTree = "<group>"; };
+		BA22B0B8EEB3FEDC779F940A /* PairView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairView.swift; sourceTree = "<group>"; };
+		BA937018417C3EA7C0CC5128 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
+		BE85A1343A8A2AE7262C2025 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/Localizable.strings; sourceTree = "<group>"; };
+		C382C5D818B2B53472D88F52 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		D4FD3C08330379AC19E9CCA6 /* DeviceKeys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceKeys.swift; sourceTree = "<group>"; };
+		E7E654BE3C7B2003B3BC1C74 /* ScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScannerView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		9B050CF35A517FC19E04C83B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BBDCA39C6BA43DAC6A52FB91 /* IShellCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		08AC81A5FB6E3E7B89DF57B9 = {
 			isa = PBXGroup;
 			children = (
 				386E76C4BD6F606FC362AAD2 /* IShell */,
+				A5A6161CB9092C27CB8E3E9D /* Packages */,
 				BD9C357FCD651255EECF8F5C /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		0EA59D6AE253A942802886A9 /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				BA937018417C3EA7C0CC5128 /* DashboardView.swift */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		15D8E3627A2920C51574E1BD /* App */ = {
+			isa = PBXGroup;
+			children = (
+				2A8FF7310D5D65C7B6F9F35F /* AppModel.swift */,
+				54B419B83DC5E8531E4AC604 /* IShellApp.swift */,
+				C382C5D818B2B53472D88F52 /* RootView.swift */,
+			);
+			path = App;
 			sourceTree = "<group>";
 		};
 		386E76C4BD6F606FC362AAD2 /* IShell */ = {
 			isa = PBXGroup;
 			children = (
 				4A028CBB7209A72C41893D96 /* Assets.xcassets */,
-				DD71F125C5C8B844E90122C7 /* ContentView.swift */,
-				113265CAF699C0CF13D03071 /* IShellApp.swift */,
+				15D8E3627A2920C51574E1BD /* App */,
+				CA412A13DD882E8BD44533D9 /* Connection */,
+				0EA59D6AE253A942802886A9 /* Features */,
+				F873381E006DE4AF2FA78D05 /* Pairing */,
+				5E39A6040775A88524ED8AF5 /* Resources */,
+				8116C3E43E34DA3C883BF21C /* Security */,
 			);
 			path = IShell;
+			sourceTree = "<group>";
+		};
+		5E39A6040775A88524ED8AF5 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				28C4BD0A76D0EDC6F35AB948 /* Localizable.strings */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		8116C3E43E34DA3C883BF21C /* Security */ = {
+			isa = PBXGroup;
+			children = (
+				D4FD3C08330379AC19E9CCA6 /* DeviceKeys.swift */,
+				B39E725FD88B907C1C407003 /* PairedPC.swift */,
+			);
+			path = Security;
+			sourceTree = "<group>";
+		};
+		A5A6161CB9092C27CB8E3E9D /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				5A1594B988667791A6CA7342 /* IShellCore */,
+			);
+			path = Packages;
 			sourceTree = "<group>";
 		};
 		BD9C357FCD651255EECF8F5C /* Products */ = {
@@ -44,6 +122,23 @@
 				5C28D0E14CC350EA27DB8E7D /* IShell.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		CA412A13DD882E8BD44533D9 /* Connection */ = {
+			isa = PBXGroup;
+			children = (
+				32573776C84BE00D8AB98630 /* PinnedTLSTransport.swift */,
+			);
+			path = Connection;
+			sourceTree = "<group>";
+		};
+		F873381E006DE4AF2FA78D05 /* Pairing */ = {
+			isa = PBXGroup;
+			children = (
+				BA22B0B8EEB3FEDC779F940A /* PairView.swift */,
+				E7E654BE3C7B2003B3BC1C74 /* ScannerView.swift */,
+			);
+			path = Pairing;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -55,6 +150,7 @@
 			buildPhases = (
 				3C29F0BC4719CDDA1D985BC7 /* Sources */,
 				7F99BF25855C3881F19A533C /* Resources */,
+				9B050CF35A517FC19E04C83B /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -62,6 +158,7 @@
 			);
 			name = IShell;
 			packageProductDependencies = (
+				C287C60D5DE8401813725307 /* IShellCore */,
 			);
 			productName = IShell;
 			productReference = 5C28D0E14CC350EA27DB8E7D /* IShell.app */;
@@ -86,10 +183,14 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
+				ar,
 				en,
 			);
 			mainGroup = 08AC81A5FB6E3E7B89DF57B9;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				6146D785C905815E9D65A5D9 /* XCLocalSwiftPackageReference "Packages/IShellCore" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = BD9C357FCD651255EECF8F5C /* Products */;
 			projectDirPath = "";
@@ -106,6 +207,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				534EB059AF75C4800DAB3661 /* Assets.xcassets in Resources */,
+				B2CD7DAF8724D0B017D19005 /* Localizable.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -116,12 +218,31 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				418F289DF3152153689E1E8C /* ContentView.swift in Sources */,
-				F25426D22F83A1FA67D0FF78 /* IShellApp.swift in Sources */,
+				DB0A0826DA6A4F1F2A155ADC /* AppModel.swift in Sources */,
+				9CF4FBDD738D26E1CF40EBE7 /* DashboardView.swift in Sources */,
+				5C733E44BE56C1760ABD2FD7 /* DeviceKeys.swift in Sources */,
+				2739D9220143E593BCA2B576 /* IShellApp.swift in Sources */,
+				E8387D8E642EB5C357DD60FC /* PairView.swift in Sources */,
+				1F0D17B8B2CFF90A4D5D7CEC /* PairedPC.swift in Sources */,
+				D2EB74B6AEB2E4859264A497 /* PinnedTLSTransport.swift in Sources */,
+				22E5FD360FD9B14C3856235B /* RootView.swift in Sources */,
+				D984D8D2892DEBB89C07D02F /* ScannerView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXVariantGroup section */
+		28C4BD0A76D0EDC6F35AB948 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				BE85A1343A8A2AE7262C2025 /* ar */,
+				4C9873063C63404C96A6FD3F /* en */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		28CE85B4B95343E2B34B4281 /* Debug */ = {
@@ -180,12 +301,15 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSCameraUsageDescription = "The camera reads the pairing code that OLUZA Shell shows on your computer.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID confirms that it is you when iShell signs in to your computer.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "iShell talks to OLUZA Shell on your computer over your local network.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.1.3;
+				MARKETING_VERSION = 1.1.4;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -288,12 +412,15 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSCameraUsageDescription = "The camera reads the pairing code that OLUZA Shell shows on your computer.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID confirms that it is you when iShell signs in to your computer.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "iShell talks to OLUZA Shell on your computer over your local network.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.1.3;
+				MARKETING_VERSION = 1.1.4;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -327,6 +454,20 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		6146D785C905815E9D65A5D9 /* XCLocalSwiftPackageReference "Packages/IShellCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/IShellCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		C287C60D5DE8401813725307 /* IShellCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = IShellCore;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 6D595CBB1BD381C52BD7B4BA /* Project object */;
 }
