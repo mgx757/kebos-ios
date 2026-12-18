@@ -8,119 +8,185 @@ struct DashboardView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                statusSection
-                if let health = model.dashboard.health {
-                    Section("dashboard.health") {
-                        HealthRow(label: "dashboard.cpu", percent: Int(health.cpuPercent))
-                        HealthRow(label: "dashboard.memory", percent: Int(health.memoryUsedPercent))
-                        LabeledContent("dashboard.appMemory") {
-                            Text("\(health.appMemoryMb) MB").environment(\.layoutDirection, .leftToRight)
-                        }
-                    }
-                }
-                Section("dashboard.projects") {
-                    if model.dashboard.projects.isEmpty {
-                        Text("dashboard.noProjects").foregroundStyle(.secondary)
-                    }
-                    ForEach(model.dashboard.projects, id: \.id) { project in
-                        HStack {
-                            Text(project.name)
-                            Spacer()
-                            StateBadge(state: project.state)
-                        }
-                    }
-                }
-                if !model.dashboard.alerts.isEmpty {
-                    Section("dashboard.alerts") {
-                        ForEach(model.dashboard.alerts) { alert in
-                            VStack(alignment: .leading, spacing: 2) {
-                                if let name = model.dashboard.projectName(alert.projectId) {
-                                    Text(name).font(.caption).foregroundStyle(.secondary)
-                                }
-                                Text(alert.message)
-                            }
-                        }
-                    }
-                }
-                Section("dashboard.ports") {
-                    if model.dashboard.ports.isEmpty {
-                        Text("dashboard.noPorts").foregroundStyle(.secondary)
-                    }
-                    ForEach(model.dashboard.ports, id: \.port) { port in
-                        LabeledContent {
-                            Text(port.process).foregroundStyle(.secondary)
-                                .environment(\.layoutDirection, .leftToRight)
-                        } label: {
-                            Text(String(port.port)).monospacedDigit()
-                                .environment(\.layoutDirection, .leftToRight)
-                        }
-                    }
-                }
-                Section("dashboard.sessions") {
-                    if model.dashboard.sessions.isEmpty {
-                        Text("dashboard.noSessions").foregroundStyle(.secondary)
-                    }
-                    ForEach(model.dashboard.sessions, id: \.id) { session in
-                        LabeledContent {
-                            Text(session.status == .running ? "dashboard.running" : "dashboard.exited")
-                                .foregroundStyle(.secondary)
-                        } label: {
-                            VStack(alignment: .leading) {
-                                Text(session.name)
-                                Text(session.shell).font(.caption).foregroundStyle(.secondary)
+            ScrollView {
+                VStack(spacing: 14) {
+                    LinkBanner(link: model.link)
+                    if let health = model.dashboard.health {
+                        Card(title: "dashboard.health") {
+                            HealthRow(first: true, label: "dashboard.cpu", percent: Int(health.cpuPercent))
+                            HealthRow(label: "dashboard.memory", percent: Int(health.memoryUsedPercent))
+                            Row {
+                                Text("dashboard.appMemory").foregroundStyle(Ink.text2)
+                            } trailing: {
+                                Text("\(health.appMemoryMb) MB").font(Face.mono(13))
                                     .environment(\.layoutDirection, .leftToRight)
                             }
                         }
                     }
+                    Card(title: "dashboard.projects", trailing: count(model.dashboard.projects.count)) {
+                        if model.dashboard.projects.isEmpty {
+                            Empty(key: "dashboard.noProjects")
+                        }
+                        ForEach(Array(model.dashboard.projects.enumerated()), id: \.element.id) { index, project in
+                            Row(first: index == 0) {
+                                Text(project.name).lineLimit(1)
+                            } trailing: {
+                                StateBadge(state: project.state)
+                            }
+                        }
+                    }
+                    if !model.dashboard.alerts.isEmpty {
+                        Card(title: "dashboard.alerts") {
+                            ForEach(Array(model.dashboard.alerts.enumerated()), id: \.element.id) { index, alert in
+                                Row(first: index == 0) {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        if let name = model.dashboard.projectName(alert.projectId) {
+                                            Text(name).font(Face.text(12, .medium, relativeTo: .caption))
+                                                .foregroundStyle(Ink.amber)
+                                        }
+                                        Text(alert.message)
+                                    }
+                                } trailing: { EmptyView() }
+                            }
+                        }
+                    }
+                    Card(title: "dashboard.ports", trailing: count(model.dashboard.ports.count)) {
+                        if model.dashboard.ports.isEmpty { Empty(key: "dashboard.noPorts") }
+                        ForEach(Array(model.dashboard.ports.enumerated()), id: \.element.port) { index, port in
+                            Row(first: index == 0) {
+                                Text(String(port.port)).font(Face.mono(14, .medium)).foregroundStyle(Ink.amber)
+                                    .environment(\.layoutDirection, .leftToRight)
+                            } trailing: {
+                                Text(port.process).font(Face.mono(12)).foregroundStyle(Ink.text3)
+                                    .environment(\.layoutDirection, .leftToRight)
+                            }
+                        }
+                    }
+                    Card(title: "dashboard.sessions", trailing: count(model.dashboard.sessions.count)) {
+                        if model.dashboard.sessions.isEmpty { Empty(key: "dashboard.noSessions") }
+                        ForEach(Array(model.dashboard.sessions.enumerated()), id: \.element.id) { index, session in
+                            Row(first: index == 0) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(session.name).lineLimit(1)
+                                    Text(session.shell).font(Face.mono(11)).foregroundStyle(Ink.text3)
+                                        .environment(\.layoutDirection, .leftToRight)
+                                }
+                            } trailing: {
+                                Text(session.status == .running ? "dashboard.running" : "dashboard.exited")
+                                    .font(Face.text(12, .medium, relativeTo: .caption))
+                                    .foregroundStyle(session.status == .running ? Ink.go : Ink.text3)
+                            }
+                        }
+                    }
+                    VStack(spacing: 8) {
+                        Button("dashboard.forget") { confirmForget = true }
+                            .buttonStyle(AmberButton(quiet: true))
+                        Text("dashboard.forgetNote").font(Face.text(12, relativeTo: .caption))
+                            .foregroundStyle(Ink.text3).multilineTextAlignment(.center)
+                    }
+                    .padding(.top, 6)
                 }
-                Section {
-                    Button("dashboard.forget", role: .destructive) { confirmForget = true }
-                } footer: {
-                    Text("dashboard.forgetNote")
-                }
+                .padding(14)
             }
+            .inkPage()
             .navigationTitle(model.paired?.name ?? "")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Ink.chrome, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .confirmationDialog("dashboard.forgetConfirm", isPresented: $confirmForget, titleVisibility: .visible) {
                 Button("dashboard.forget", role: .destructive) { model.forget() }
             }
         }
     }
 
-    @ViewBuilder private var statusSection: some View {
-        Section {
-            switch model.link {
+    private func count(_ n: Int) -> String? { n == 0 ? nil : String(n) }
+}
+
+private struct Empty: View {
+    let key: LocalizedStringKey
+    var body: some View {
+        Text(key).font(Face.text(13, relativeTo: .footnote)).foregroundStyle(Ink.text3)
+            .padding(.horizontal, 14).padding(.bottom, 14)
+    }
+}
+
+/// Connection state, in the desktop's pill style.
+struct LinkBanner: View {
+    let link: AppModel.Link
+
+    var body: some View {
+        HStack(spacing: 10) {
+            switch link {
             case .online:
-                Label("link.online", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                Dot(color: Ink.go)
+                Text("link.online").foregroundStyle(Ink.go)
+                Spacer()
+                Text("link.readOnly").font(Face.text(12, relativeTo: .caption)).foregroundStyle(Ink.text3)
             case .connecting:
-                HStack(spacing: 12) { ProgressView(); Text("link.connecting") }
+                ProgressView().tint(Ink.amber)
+                Text("link.connecting").foregroundStyle(Ink.amber)
+                Spacer()
             case .offline:
-                Label("link.offline", systemImage: "wifi.slash").foregroundStyle(.orange)
+                Dot(color: Ink.amber)
+                Text("link.offline").foregroundStyle(Ink.amber)
+                Spacer()
             case .removed:
-                VStack(alignment: .leading, spacing: 8) {
-                    Label("link.removed", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
-                    Text("link.removedNote").font(.footnote)
+                Dot(color: Ink.stop)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("link.removed").foregroundStyle(Ink.stop)
+                    Text("link.removedNote").font(Face.text(12, relativeTo: .caption)).foregroundStyle(Ink.text2)
                 }
+                Spacer()
             }
-        } footer: {
-            if model.link == .online { Text("link.readOnly") }
+        }
+        .font(Face.text(14, .medium))
+        .padding(.horizontal, 14).padding(.vertical, 11)
+        .background(tint, in: RoundedRectangle(cornerRadius: Radius.medium))
+        .overlay(RoundedRectangle(cornerRadius: Radius.medium).stroke(Ink.line, lineWidth: 1))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var tint: Color {
+        switch link {
+        case .online: Ink.goWash
+        case .connecting, .offline: Ink.amberWash
+        case .removed: Ink.stopWash
         }
     }
 }
 
+struct Dot: View {
+    let color: Color
+    var body: some View { Circle().fill(color).frame(width: 8, height: 8) }
+}
+
 private struct HealthRow: View {
+    var first = false
     let label: LocalizedStringKey
     let percent: Int
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(label)
-                Spacer()
-                Text("\(percent)%").monospacedDigit().environment(\.layoutDirection, .leftToRight)
+        let value = min(max(percent, 0), 100)
+        let tone = percent >= 90 ? Ink.stop : (percent >= 75 ? Ink.amber : Ink.go)
+        VStack(spacing: 0) {
+            if !first { Rectangle().fill(Ink.line).frame(height: 1) }
+            VStack(spacing: 8) {
+                HStack {
+                    Text(label).foregroundStyle(Ink.text2)
+                    Spacer()
+                    Text("\(percent)%").font(Face.mono(13, .medium))
+                        .environment(\.layoutDirection, .leftToRight)
+                }
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Ink.raised)
+                        Capsule().fill(tone).frame(width: geo.size.width * Double(value) / 100)
+                    }
+                }
+                .frame(height: 5)
+                .environment(\.layoutDirection, .leftToRight)
             }
-            ProgressView(value: Double(min(max(percent, 0), 100)), total: 100)
-                .tint(percent >= 90 ? Color.red : (percent >= 75 ? Color.orange : Color.accentColor))
+            .padding(.horizontal, 14).padding(.vertical, 11)
         }
         .accessibilityElement(children: .combine)
     }
@@ -130,10 +196,13 @@ private struct StateBadge: View {
     let state: ProjectState
 
     var body: some View {
-        switch state {
-        case .ready: Label("state.ready", systemImage: "circle.fill").foregroundStyle(.green)
-        case .starting: Label("state.starting", systemImage: "circle.dotted").foregroundStyle(.orange)
-        case .stopped: Label("state.stopped", systemImage: "circle").foregroundStyle(.secondary)
+        HStack(spacing: 6) {
+            switch state {
+            case .ready: Dot(color: Ink.go); Text("state.ready").foregroundStyle(Ink.go)
+            case .starting: Dot(color: Ink.amber); Text("state.starting").foregroundStyle(Ink.amber)
+            case .stopped: Dot(color: Ink.text4); Text("state.stopped").foregroundStyle(Ink.text3)
+            }
         }
+        .font(Face.text(12, .medium, relativeTo: .caption))
     }
 }
