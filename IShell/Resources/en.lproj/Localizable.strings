@@ -21,10 +21,6 @@
 "dashboard.alerts" = "Alerts";
 "dashboard.ports" = "Open ports";
 "dashboard.noPorts" = "No open ports.";
-"dashboard.sessions" = "Sessions";
-"dashboard.noSessions" = "No sessions.";
-"dashboard.running" = "Running";
-"dashboard.exited" = "Ended";
 "dashboard.forget" = "Forget this computer";
 "dashboard.forgetNote" = "This removes the pairing from this phone only. Remove the phone in OLUZA Shell too.";
 "dashboard.forgetConfirm" = "Forget this computer?";
@@ -36,7 +32,6 @@
 "link.offline" = "Not connected. Trying again.";
 "link.removed" = "This phone was removed from your computer.";
 "link.removedNote" = "Forget this computer below, then pair again.";
-"link.readOnly" = "This phone can only look. It cannot change anything on your computer.";
 
 "dashboard.terminalOff" = "To watch a terminal here, turn on “Show terminals” for this phone in OLUZA Shell: Settings, Phone.";
 "terminal.label" = "Terminal output, read-only";
@@ -45,3 +40,25 @@
 "terminal.denied" = "This phone may not watch terminals. Turn it on in OLUZA Shell: Settings, Phone.";
 "terminal.gone" = "This session is no longer there.";
 "terminal.refused" = "The computer did not accept this. Try again in a moment.";
+
+"tab.overview" = "Overview";
+"tab.terminals" = "Terminals";
+"tab.settings" = "Settings";
+"kpi.projects" = "Projects up";
+"kpi.sessions" = "Sessions";
+"kpi.ports" = "Open ports";
+"link.pillOffline" = "Offline";
+"link.pillRemoved" = "Removed";
+"terminals.title" = "Sessions";
+"terminals.offTitle" = "Terminals are off";
+"terminals.noneTitle" = "No sessions";
+"terminals.noneNote" = "Open a terminal tab in OLUZA Shell and it appears here.";
+"terminals.readOnly" = "Read-only: you can watch, not type.";
+"terminals.ended" = "Ended";
+"settings.computer" = "This computer";
+"settings.name" = "Name";
+"settings.address" = "Address";
+"settings.fingerprint" = "Certificate";
+"settings.fingerprintNote" = "Should match the fingerprint in OLUZA Shell: Settings, Phone.";
+"settings.about" = "About";
+"settings.version" = "Version";

@@ -21,10 +21,6 @@
 "dashboard.alerts" = "التنبيهات";
 "dashboard.ports" = "المنافذ المفتوحة";
 "dashboard.noPorts" = "لا توجد منافذ مفتوحة.";
-"dashboard.sessions" = "الجلسات";
-"dashboard.noSessions" = "لا توجد جلسات.";
-"dashboard.running" = "تعمل";
-"dashboard.exited" = "انتهت";
 "dashboard.forget" = "نسيان هذا الحاسوب";
 "dashboard.forgetNote" = "هذا يزيل الإقران من هذا الهاتف فقط. أزل الهاتف من OLUZA Shell أيضًا.";
 "dashboard.forgetConfirm" = "نسيان هذا الحاسوب؟";
@@ -36,7 +32,6 @@
 "link.offline" = "غير متصل. تُعاد المحاولة.";
 "link.removed" = "أُزيل هذا الهاتف من حاسوبك.";
 "link.removedNote" = "انسَ هذا الحاسوب أدناه ثم أعد الإقران.";
-"link.readOnly" = "هذا الهاتف يستطيع النظر فقط، ولا يغيّر شيئًا على حاسوبك.";
 
 "dashboard.terminalOff" = "لمشاهدة طرفية هنا، فعّل «عرض الطرفيات» لهذا الهاتف في OLUZA Shell: الإعدادات ثم الهاتف.";
 "terminal.label" = "مخرجات الطرفية، للقراءة فقط";
@@ -45,3 +40,25 @@
 "terminal.denied" = "هذا الهاتف غير مسموح له بمشاهدة الطرفيات. فعّله في OLUZA Shell: الإعدادات ثم الهاتف.";
 "terminal.gone" = "هذه الجلسة لم تعد موجودة.";
 "terminal.refused" = "لم يقبل الحاسوب هذا الطلب. حاول بعد قليل.";
+
+"tab.overview" = "نظرة عامة";
+"tab.terminals" = "الطرفيات";
+"tab.settings" = "الإعدادات";
+"kpi.projects" = "مشاريع تعمل";
+"kpi.sessions" = "الجلسات";
+"kpi.ports" = "منافذ مفتوحة";
+"link.pillOffline" = "غير متصل";
+"link.pillRemoved" = "أُزيل";
+"terminals.title" = "الجلسات";
+"terminals.offTitle" = "الطرفيات متوقفة";
+"terminals.noneTitle" = "لا توجد جلسات";
+"terminals.noneNote" = "افتح تبويب طرفية في OLUZA Shell وستظهر هنا.";
+"terminals.readOnly" = "للقراءة فقط: يمكنك المشاهدة دون الكتابة.";
+"terminals.ended" = "انتهت";
+"settings.computer" = "هذا الحاسوب";
+"settings.name" = "الاسم";
+"settings.address" = "العنوان";
+"settings.fingerprint" = "الشهادة";
+"settings.fingerprintNote" = "يجب أن تطابق البصمة في OLUZA Shell: الإعدادات ثم الهاتف.";
+"settings.about" = "حول";
+"settings.version" = "الإصدار";

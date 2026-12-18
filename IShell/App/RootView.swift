@@ -11,7 +11,7 @@ struct RootView: View {
                   let session = model.dashboard.sessions.first {
             NavigationStack { TerminalScreen(session: session) }
         } else {
-            DashboardView()
+            MainTabs()
         }
     }
 }
