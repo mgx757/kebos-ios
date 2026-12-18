@@ -11,7 +11,7 @@ struct OverviewView: View {
                 VStack(spacing: 14) {
                     if model.link != .online { LinkBanner(link: model.link) }
                     HStack(spacing: 10) {
-                        Tile(value: "\(model.dashboard.readyCount)/\(model.dashboard.projects.count)",
+                        Tile(value: String(model.dashboard.readyCount) + "/" + String(model.dashboard.projects.count),
                              label: "kpi.projects", tone: Ink.go)
                         Tile(value: String(model.dashboard.runningSessions), label: "kpi.sessions", tone: Ink.amber)
                         Tile(value: String(model.dashboard.ports.count), label: "kpi.ports")
@@ -23,7 +23,7 @@ struct OverviewView: View {
                             Row {
                                 Text("dashboard.appMemory").foregroundStyle(Ink.text2)
                             } trailing: {
-                                Text("\(health.appMemoryMb) MB").font(Face.mono(13))
+                                Text(String(health.appMemoryMb) + " MB").font(Face.mono(13))
                                     .environment(\.layoutDirection, .leftToRight)
                             }
                         }
@@ -108,7 +108,7 @@ private struct HealthRow: View {
                 HStack {
                     Text(label).foregroundStyle(Ink.text2)
                     Spacer()
-                    Text("\(percent)%").font(Face.mono(13, .medium))
+                    Text(String(percent) + "%").font(Face.mono(13, .medium))
                         .environment(\.layoutDirection, .leftToRight)
                 }
                 GeometryReader { geo in

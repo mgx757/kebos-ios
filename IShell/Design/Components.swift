@@ -8,6 +8,8 @@ struct Dot: View {
 /// Connection state in the title bar.
 struct StatusPill: View {
     let link: AppModel.Link
+    /// In the title bar iOS 26 already draws a capsule around a toolbar item.
+    var framed = false
 
     var body: some View {
         HStack(spacing: 6) {
@@ -16,9 +18,9 @@ struct StatusPill: View {
         }
         .font(Face.text(12, .medium, relativeTo: .caption))
         .foregroundStyle(tone)
-        .padding(.horizontal, 10).padding(.vertical, 5)
-        .background(wash, in: Capsule())
-        .overlay(Capsule().stroke(Ink.line, lineWidth: 1))
+        .padding(.horizontal, framed ? 10 : 2).padding(.vertical, framed ? 5 : 0)
+        .background(framed ? wash : .clear, in: Capsule())
+        .overlay(Capsule().stroke(framed ? Ink.line : .clear, lineWidth: 1))
         .accessibilityElement(children: .combine)
     }
 
