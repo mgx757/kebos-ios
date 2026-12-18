@@ -8,6 +8,7 @@ struct DashboardView: View {
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 14) {
                     LinkBanner(link: model.link)
@@ -89,8 +90,16 @@ struct DashboardView: View {
                             .foregroundStyle(Ink.text3).multilineTextAlignment(.center)
                     }
                     .padding(.top, 6)
+                    .id("bottom")
                 }
                 .padding(14)
+            }
+            .onAppear {
+                // For screenshots of the end of the page.
+                if model.isDemo, ProcessInfo.processInfo.arguments.contains("-demo-bottom") {
+                    proxy.scrollTo("bottom", anchor: .bottom)
+                }
+            }
             }
             .inkPage()
             .navigationTitle(model.paired?.name ?? "")

@@ -67,3 +67,15 @@ final class DashboardTests: XCTestCase {
         XCTAssertEqual(Targets.of(host: "PC", addresses: ["10.0.0.2", "PC", "10.0.0.2", ""]), ["PC", "10.0.0.2"])
     }
 }
+
+final class DemoTests: XCTestCase {
+    func testTheDemoBoardShowsEveryKindOfRow() {
+        let board = Demo.dashboard()
+        XCTAssertEqual(Set(board.projects.map(\.state)), [.ready, .starting, .stopped])
+        XCTAssertEqual(Set(board.sessions.map(\.status)), [.running, .exited])
+        XCTAssertFalse(board.ports.isEmpty)
+        XCTAssertEqual(board.alerts.count, 1)
+        XCTAssertNotNil(board.health)
+        XCTAssertTrue(Demo.terminal.contains("\u{1B}["))
+    }
+}
