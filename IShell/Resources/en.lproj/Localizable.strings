@@ -37,3 +37,11 @@
 "link.removed" = "This phone was removed from your computer.";
 "link.removedNote" = "Forget this computer below, then pair again.";
 "link.readOnly" = "This phone can only look. It cannot change anything on your computer.";
+
+"dashboard.terminalOff" = "To watch a terminal here, turn on “Show terminals” for this phone in OLUZA Shell: Settings, Phone.";
+"terminal.label" = "Terminal output, read-only";
+"terminal.offline" = "Not connected. Reconnecting…";
+"terminal.ended" = "This session ended.";
+"terminal.denied" = "This phone may not watch terminals. Turn it on in OLUZA Shell: Settings, Phone.";
+"terminal.gone" = "This session is no longer there.";
+"terminal.refused" = "The computer did not accept this. Try again in a moment.";

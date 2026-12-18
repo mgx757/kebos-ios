@@ -30,6 +30,12 @@ final class AppModel {
     private(set) var tiers: [Tier] = []
     private(set) var dashboard = Dashboard()
     private(set) var pairing = Pairing.idle
+    /// The PC's sessions this phone is watching (needs the `terminal` tier).
+    private(set) var watch = TerminalWatch()
+
+    @ObservationIgnored private var client: Client?
+    @ObservationIgnored private var sinks: [String: @MainActor (Data) -> Void] = [:]
+    @ObservationIgnored private var ackTask: Task<Void, Never>?
 
     private var loop: Task<Void, Never>?
 
@@ -111,6 +117,59 @@ final class AppModel {
         link = .offline
     }
 
+    // MARK: Terminals
+
+    var canWatchTerminals: Bool { tiers.contains(.terminal) }
+
+    /// Starts showing a session. `sink` gets the bytes, in order.
+    func openTerminal(_ session: String, sink: @escaping @MainActor (Data) -> Void) {
+        sinks[session] = sink
+        let attach = watch.open(session)
+        Task { await send([attach]) }
+    }
+
+    func closeTerminal(_ session: String) {
+        sinks[session] = nil
+        guard let detach = watch.close(session) else { return }
+        Task { _ = try? await client?.send(detach) }
+    }
+
+    /// Sends messages, remembering the id of each attach so an `error` can be matched to it.
+    private func send(_ bodies: [Body]) async {
+        guard let client else { return }
+        for body in bodies {
+            guard let id = try? await client.send(body) else { return }
+            if case let .outputAttach(attach) = body { watch.sent(attach: attach.sessionId, id: id) }
+        }
+    }
+
+    /// A few acknowledgements a second at most: the PC takes 20 messages a second.
+    private func scheduleAck() {
+        guard ackTask == nil else { return }
+        ackTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(250))
+            guard let self else { return }
+            self.ackTask = nil
+            await self.send(self.watch.acks())
+        }
+    }
+
+    private func handle(_ envelope: Envelope) {
+        switch envelope.body {
+        case let .output(output):
+            if let data = watch.receive(output) {
+                sinks[output.sessionId]?(data)
+                scheduleAck()
+            }
+        case let .detach(detach):
+            watch.detached(detach.sessionId)
+        case let .error(error):
+            if !watch.failed(id: envelope.id, code: error.code) { dashboard.apply(envelope.body) }
+        default:
+            dashboard.apply(envelope.body)
+        }
+    }
+
     // MARK: The connection
 
     func start() {
@@ -154,8 +213,10 @@ final class AppModel {
                 let client = Client(transport: transport, appVersion: Self.version)
                 tiers = try await client.signIn(deviceId: paired.deviceId, certSha256: paired.certSha256, key: key)
                 dashboard = Dashboard()
+                self.client = client
                 link = .online
                 online = true
+                if tiers.contains(.terminal) { await send(watch.resume()) }
                 let keepAlive = Task {
                     // The PC ends a connection that stays silent for 5 minutes.
                     while !Task.isCancelled {
@@ -163,9 +224,12 @@ final class AppModel {
                         _ = try? await client.send(.ping)
                     }
                 }
-                defer { keepAlive.cancel() }
+                defer {
+                    keepAlive.cancel()
+                    self.client = nil
+                }
                 while true {
-                    dashboard.apply(try await client.receive().body)
+                    handle(try await client.receive())
                 }
             } catch {
                 transport.close()

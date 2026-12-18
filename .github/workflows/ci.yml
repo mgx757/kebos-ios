@@ -27,14 +27,14 @@ jobs:
       - run: brew install xcodegen
       - run: xcodegen generate
       - run: >
-          xcodebuild build -project IShell.xcodeproj -scheme IShell
+          xcodebuild build -project IShell.xcodeproj -scheme IShell -skipPackagePluginValidation
           -destination 'generic/platform=iOS Simulator'
           CODE_SIGNING_ALLOWED=NO
       # An .ipa with no signature, for installing on your own iPhone with
       # Sideloadly (it signs with your Apple ID). It is not for the App Store.
       - name: Build an unsigned .ipa
         run: |
-          xcodebuild archive -project IShell.xcodeproj -scheme IShell \
+          xcodebuild archive -project IShell.xcodeproj -scheme IShell -skipPackagePluginValidation \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/IShell.xcarchive" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \

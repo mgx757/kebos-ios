@@ -49,7 +49,7 @@ jobs:
 
       - name: Archive
         run: >
-          xcodebuild archive
+          xcodebuild archive -skipPackagePluginValidation
           -project IShell.xcodeproj -scheme IShell
           -destination 'generic/platform=iOS'
           -archivePath "$RUNNER_TEMP/IShell.xcarchive"
