@@ -81,7 +81,6 @@ private struct TerminalHost: UIViewRepresentable {
 }
 
 /// The delegate that does nothing, on purpose.
-@MainActor
 private final class Quiet: NSObject, TerminalViewDelegate {
     let model: AppModel
     let session: String
@@ -109,14 +108,18 @@ private enum Palette {
     static let background = UIColor(red: 0x07 / 255, green: 0x08 / 255, blue: 0x0B / 255, alpha: 1)
     static let foreground = UIColor(red: 0xE9 / 255, green: 0xE4 / 255, blue: 0xDA / 255, alpha: 1)
 
-    static let ansi: [SwiftTerm.Color] = [
+    private static let hexes: [UInt32] = [
         0x1B1F28, 0xFF7A68, 0x93D79A, 0xFFC657, 0x86ACFF, 0xD6A2FF, 0x74D4CF, 0xE9E4DA,
         0x77726A, 0xFFA193, 0xB5E8B9, 0xFFDB8F, 0xAFC8FF, 0xE6C4FF, 0xA0E8E4, 0xFFFFFF,
-    ].map { hex in
-        // SwiftTerm colours are 16 bits per channel.
-        SwiftTerm.Color(
-            red: UInt16((hex >> 16) & 0xFF) * 257,
-            green: UInt16((hex >> 8) & 0xFF) * 257,
-            blue: UInt16(hex & 0xFF) * 257)
+    ]
+
+    static var ansi: [SwiftTerm.Color] { hexes.map(color) }
+
+    /// SwiftTerm colours are 16 bits per channel.
+    private static func color(_ hex: UInt32) -> SwiftTerm.Color {
+        let red = UInt16((hex >> 16) & 0xFF) * 257
+        let green = UInt16((hex >> 8) & 0xFF) * 257
+        let blue = UInt16(hex & 0xFF) * 257
+        return SwiftTerm.Color(red: red, green: green, blue: blue)
     }
 }
