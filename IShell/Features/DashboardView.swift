@@ -65,17 +65,21 @@ struct DashboardView: View {
                     Card(title: "dashboard.sessions", trailing: count(model.dashboard.sessions.count)) {
                         if model.dashboard.sessions.isEmpty { Empty(key: "dashboard.noSessions") }
                         ForEach(Array(model.dashboard.sessions.enumerated()), id: \.element.id) { index, session in
-                            Row(first: index == 0) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(session.name).lineLimit(1)
-                                    Text(session.shell).font(Face.mono(11)).foregroundStyle(Ink.text3)
-                                        .environment(\.layoutDirection, .leftToRight)
+                            if model.canWatchTerminals && session.status == .running {
+                                NavigationLink {
+                                    TerminalScreen(session: session)
+                                } label: {
+                                    SessionRow(session: session, first: index == 0, opens: true)
                                 }
-                            } trailing: {
-                                Text(session.status == .running ? "dashboard.running" : "dashboard.exited")
-                                    .font(Face.text(12, .medium, relativeTo: .caption))
-                                    .foregroundStyle(session.status == .running ? Ink.go : Ink.text3)
+                                .buttonStyle(.plain)
+                            } else {
+                                SessionRow(session: session, first: index == 0, opens: false)
                             }
+                        }
+                        if !model.canWatchTerminals && !model.dashboard.sessions.isEmpty {
+                            Text("dashboard.terminalOff").font(Face.text(12, relativeTo: .caption))
+                                .foregroundStyle(Ink.text3)
+                                .padding(.horizontal, 14).padding(.vertical, 11)
                         }
                     }
                     VStack(spacing: 8) {
@@ -100,6 +104,33 @@ struct DashboardView: View {
     }
 
     private func count(_ n: Int) -> String? { n == 0 ? nil : String(n) }
+}
+
+private struct SessionRow: View {
+    let session: SessionInfo
+    let first: Bool
+    let opens: Bool
+
+    var body: some View {
+        Row(first: first) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(session.name).lineLimit(1)
+                Text(session.shell).font(Face.mono(11)).foregroundStyle(Ink.text3)
+                    .environment(\.layoutDirection, .leftToRight)
+            }
+        } trailing: {
+            HStack(spacing: 8) {
+                Text(session.status == .running ? "dashboard.running" : "dashboard.exited")
+                    .font(Face.text(12, .medium, relativeTo: .caption))
+                    .foregroundStyle(session.status == .running ? Ink.go : Ink.text3)
+                if opens {
+                    Image(systemName: "chevron.forward").font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Ink.text4)
+                }
+            }
+        }
+        .contentShape(Rectangle())
+    }
 }
 
 private struct Empty: View {

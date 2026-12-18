@@ -24,6 +24,9 @@ settings:
 packages:
   IShellCore:
     path: Packages/IShellCore
+  SwiftTerm:
+    url: https://github.com/migueldeicaza/SwiftTerm
+    exactVersion: 1.21.0
 targets:
   IShell:
     type: application
@@ -31,6 +34,7 @@ targets:
     sources: [IShell]
     dependencies:
       - package: IShellCore
+      - package: SwiftTerm
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mgx757.IShell
