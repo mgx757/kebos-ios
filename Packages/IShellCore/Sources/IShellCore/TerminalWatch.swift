@@ -60,6 +60,14 @@ public struct TerminalWatch: Equatable, Sendable {
         return out
     }
 
+    /// Attaches a watched session again where it left off. The PC ends a write
+    /// window when a session is attached again, so this is how the phone ends
+    /// one early without closing the terminal.
+    public func reattach(_ session: String) -> Body? {
+        guard let entry = entries[session], entry.status == .watching else { return nil }
+        return .outputAttach(OutputAttach(sessionId: session, fromSeq: entry.shown))
+    }
+
     /// Output arrived. The bytes to show, or nil if this session isn't watched
     /// (a late chunk after `close`).
     public mutating func receive(_ output: Output) -> Data? {
