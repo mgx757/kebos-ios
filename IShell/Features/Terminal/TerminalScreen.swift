@@ -36,7 +36,8 @@ struct TerminalScreen: View {
 
     /// Typing needs a fresh Face ID for each session and lasts five minutes.
     @ViewBuilder private var typingButton: some View {
-        if model.canTypeTerminals, model.link == .online, model.watch.status(of: session.id) == .watching {
+        if model.canTypeTerminals, model.link == .online,
+           model.watch.status(of: session.id) == .watching || model.isDemo {
             switch model.typing.state(of: session.id) {
             case .opening:
                 ProgressView()
