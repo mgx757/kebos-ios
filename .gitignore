@@ -4,3 +4,6 @@
 xcuserdata/
 DerivedData/
 .swiftpm/
+
+# A library keeps no pins of its own; the app's are in ci_scripts/Package.resolved.
+Packages/IShellCore/Package.resolved
