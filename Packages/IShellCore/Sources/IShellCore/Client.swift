@@ -43,6 +43,9 @@ public actor Client {
     private var buffer = FrameBuffer(limit: Limits.preAuthFrame)
     private var nextId: UInt64 = 1
     private var connection = Data()
+    private var deviceBytes = Data()
+    /// The counter of the last signed action; the PC wants each one higher.
+    private var counter: UInt64 = 0
 
     public init(transport: Transport, appVersion: String) {
         self.transport = transport
@@ -85,6 +88,7 @@ public actor Client {
             throw ClientError.cannotSign
         }
         let challenge = try await handshake()
+        deviceBytes = device
         let transcript = Transcript.auth(
             cert: certSha256, connection: challenge.connection,
             nonce: challenge.nonce, device: device)
@@ -94,6 +98,25 @@ public actor Client {
         }
         buffer.limit = Limits.maxFrame
         return ready.tiers
+    }
+
+    /// Asks the PC for a write window on `session`: signs this device, this
+    /// connection, the next counter and the session with `key` (Face ID, for a
+    /// Secure Enclave key), and sends it. The PC answers with `input.window` or
+    /// an `error`; the id returned is the one that answer repeats.
+    public func openInput(session: String, key: DeviceKey) async throws -> UInt64 {
+        guard !deviceBytes.isEmpty, !connection.isEmpty else { throw ClientError.cannotSign }
+        let next = counter + 1
+        guard next <= Limits.maxCounter,
+              let transcript = Transcript.action(
+                  device: deviceBytes, connection: connection, counter: next,
+                  code: .inputOpen, parameters: [session])
+        else { throw ClientError.cannotSign }
+        // The counter is spent even if the signing fails or is cancelled: a
+        // number the PC never saw does no harm, and one it saw is never reused.
+        counter = next
+        let signature = try await key.sign(transcript)
+        return try await send(.inputOpen(InputOpen(sessionId: session, counter: next, signature: signature)))
     }
 
     /// The connection label that signed actions must carry.

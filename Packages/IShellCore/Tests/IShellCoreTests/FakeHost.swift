@@ -35,6 +35,8 @@ final class FakeHost: @unchecked Sendable {
         case refusePairing
         case speakVersion(UInt64)
         case oversizeBeforeSignIn
+        /// Holds the `terminalWrite` tier and checks `input.open` like the PC does.
+        case typing
     }
 
     let cert = Data(repeating: 0xcd, count: 32)
@@ -47,6 +49,9 @@ final class FakeHost: @unchecked Sendable {
     private let end: PipeEnd
     private var buffer: FrameBuffer
     private(set) var sawSignIn = false
+    private(set) var lastCounter: UInt64 = 0
+    /// The sessions a good `input.open` was accepted for.
+    private(set) var opened: [String] = []
 
     init(end: PipeEnd, mode: Mode = .normal, knownKey: Data? = nil) {
         self.end = end
@@ -125,10 +130,37 @@ final class FakeHost: @unchecked Sendable {
                 return
             }
             sawSignIn = true
+            if case .typing = mode {
+                try await send(.ready(Ready(deviceId: auth.deviceId, tiers: [.read, .terminal, .terminalWrite])))
+                try await send(snapshot)
+                try await typing(device: device, key: key)
+                return
+            }
             try await send(.ready(Ready(deviceId: auth.deviceId, tiers: [.read])))
             try await send(snapshot)
         default:
             try await error(.invalidInput, "Not expected.")
+        }
+    }
+
+    /// `input.open` as the PC checks it: the signature over this device, this
+    /// connection, a counter that went up and the session.
+    private func typing(device: Data, key: Data) async throws {
+        while true {
+            let message = try await read()
+            guard case let .inputOpen(open) = message.body else { continue }
+            let bytes = Transcript.action(
+                device: device, connection: connection, counter: open.counter,
+                code: .inputOpen, parameters: [open.sessionId])
+            guard open.counter > lastCounter, let bytes,
+                  Signature.verify(publicKey: key, message: bytes, signature: open.signature)
+            else {
+                try await send(.error(WireError(code: .authFailed, message: "No.")), id: message.id)
+                continue
+            }
+            lastCounter = open.counter
+            opened.append(open.sessionId)
+            try await send(.inputWindow(InputWindow(sessionId: open.sessionId, seconds: 300)), id: message.id)
         }
     }
 
