@@ -12,7 +12,8 @@ struct TerminalScreen: View {
         ZStack(alignment: .top) {
             Ink.well.ignoresSafeArea()
             TerminalHost(sessionId: session.id, model: model)
-                .ignoresSafeArea(.container, edges: .bottom)
+                .padding(.horizontal, 10)
+                .padding(.top, 6)
             if let note = notice {
                 Text(note)
                     .font(Face.text(13, .medium, relativeTo: .footnote))
@@ -57,7 +58,7 @@ private struct TerminalHost: UIViewRepresentable {
     func makeUIView(context: Context) -> ReadOnlyTerminalView {
         let view = ReadOnlyTerminalView(frame: .zero)
         view.terminalDelegate = context.coordinator
-        view.font = UIFont.monospacedSystemFont(ofSize: 13, weight: .regular)
+        view.font = UIFont.monospacedSystemFont(ofSize: 12, weight: .regular)
         view.nativeBackgroundColor = Palette.background
         view.nativeForegroundColor = Palette.foreground
         view.installColors(Palette.ansi)

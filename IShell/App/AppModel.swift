@@ -39,8 +39,25 @@ final class AppModel {
 
     private var loop: Task<Void, Never>?
 
+    /// `-demo` shows made-up data with no PC (screenshots, App Review);
+    /// `-demo-pair` shows the pairing screen. Neither touches the Keychain.
+    let isDemo: Bool
+
     init() {
-        paired = PairedStore.load()
+        let arguments = ProcessInfo.processInfo.arguments
+        isDemo = arguments.contains("-demo") || arguments.contains("-demo-pair")
+        if isDemo {
+            if arguments.contains("-demo") {
+                paired = PairedPC(
+                    deviceId: String(repeating: "ab", count: 16), name: "WORKSTATION", host: "workstation.local",
+                    addresses: [], port: 47821, certSha256: Data(count: 32), keyKind: .software, keyBlob: Data())
+                link = .online
+                tiers = [.read, .terminal]
+                dashboard = Demo.dashboard()
+            }
+        } else {
+            paired = PairedStore.load()
+        }
     }
 
     // MARK: Pairing
@@ -111,7 +128,7 @@ final class AppModel {
     /// Forgets this PC. The PC keeps listing the phone until it is removed there.
     func forget() {
         stop()
-        PairedStore.forget()
+        if !isDemo { PairedStore.forget() }
         paired = nil
         dashboard = Dashboard()
         link = .offline
@@ -123,6 +140,13 @@ final class AppModel {
 
     /// Starts showing a session. `sink` gets the bytes, in order.
     func openTerminal(_ session: String, sink: @escaping @MainActor (Data) -> Void) {
+        if isDemo {
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(300))
+                sink(Data(Demo.terminal.utf8))
+            }
+            return
+        }
         sinks[session] = sink
         let attach = watch.open(session)
         Task { await send([attach]) }
@@ -173,7 +197,7 @@ final class AppModel {
     // MARK: The connection
 
     func start() {
-        guard loop == nil, let paired, link != .removed else { return }
+        guard !isDemo, loop == nil, let paired, link != .removed else { return }
         loop = Task { [weak self] in
             var attempt = 0
             while !Task.isCancelled {

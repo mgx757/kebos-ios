@@ -48,3 +48,30 @@ jobs:
           name: IShell-unsigned-ipa
           path: IShell-unsigned.ipa
           retention-days: 14
+
+  # The demo screens in the simulator, so the design can be looked at without
+  # a Mac. The pictures go to the `ci-screenshots` branch (only the newest set).
+  screenshots:
+    runs-on: macos-latest
+    if: github.event_name == 'push'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - name: Build for the simulator
+        run: >
+          xcodebuild build -project IShell.xcodeproj -scheme IShell
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath build
+          -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO
+      - run: scripts/screenshots.sh "$RUNNER_TEMP/shots"
+      - name: Publish the pictures
+        run: |
+          cd "$RUNNER_TEMP/shots"
+          echo "${GITHUB_REF_NAME} @ ${GITHUB_SHA}" > SOURCE.txt
+          git init -q
+          git checkout -q -b ci-screenshots
+          git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "screenshots of ${GITHUB_SHA}"
+          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-screenshots
