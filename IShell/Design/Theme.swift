@@ -160,6 +160,18 @@ struct Row<Leading: View, Trailing: View>: View {
 struct AmberButton: ButtonStyle {
     var quiet = false
     func makeBody(configuration: Configuration) -> some View {
+        AmberLabel(configuration: configuration, quiet: quiet)
+    }
+}
+
+/// The button's look. A style cannot read `isEnabled` itself, so a view does,
+/// and a button that cannot be pressed now looks like it.
+private struct AmberLabel: View {
+    let configuration: ButtonStyleConfiguration
+    let quiet: Bool
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
         configuration.label
             .font(Face.text(15, .medium))
             .foregroundStyle(quiet ? Ink.text : Ink.onAmber)
@@ -170,7 +182,7 @@ struct AmberButton: ButtonStyle {
                     .fill(quiet ? Ink.raised : (configuration.isPressed ? Ink.amberHi : Ink.amber))
             )
             .overlay(RoundedRectangle(cornerRadius: Radius.medium).stroke(quiet ? Ink.line2 : .clear, lineWidth: 1))
-            .opacity(configuration.isPressed ? 0.9 : 1)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.9 : 1) : 0.35)
     }
 }
 
