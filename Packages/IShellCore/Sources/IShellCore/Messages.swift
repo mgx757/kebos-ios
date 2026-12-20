@@ -54,7 +54,7 @@ public struct Health: Codable, Equatable, Sendable {
     public var memoryUsedPercent: UInt8
 }
 
-public struct LogInfo: Codable, Equatable, Sendable {
+public struct LogInfo: Codable, Equatable, Hashable, Sendable {
     public var id: String
     public var startedAt: UInt64
     public var size: UInt64

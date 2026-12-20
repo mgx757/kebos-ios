@@ -45,4 +45,21 @@ public enum Demo {
         "\u{1B}[2m10:43:40\u{1B}[0m \u{1B}[36m[vite]\u{1B}[0m hmr update \u{1B}[2m/src/cart/Cart.tsx\u{1B}[0m",
         "",
     ].joined(separator: "\r\n")
+
+    /// Runs of a project's log, for screenshots.
+    public static let logs: [LogInfo] = [
+        LogInfo(id: "20261220T081500Z-demo-run-2", startedAt: 1_797_754_500, size: UInt64(logText.utf8.count)),
+        LogInfo(id: "20261219T170200Z-demo-run-1", startedAt: 1_797_699_720, size: 4_096),
+    ]
+
+    /// A log's text, with colours the phone removes.
+    public static let logText: String = [
+        "\u{1B}[2m08:15:00\u{1B}[0m \u{1B}[32mready\u{1B}[0m in 412 ms",
+        "08:15:01 GET /api/orders 200 18 ms",
+        "08:15:03 GET /api/orders/4182 200 9 ms",
+        "08:15:09 \u{1B}[33mwarn\u{1B}[0m slow query: 1840 ms",
+        "08:15:44 POST /api/orders 201 63 ms",
+        "08:16:02 \u{1B}[31merror\u{1B}[0m connection reset by peer",
+        "",
+    ].joined(separator: "\r\n")
 }

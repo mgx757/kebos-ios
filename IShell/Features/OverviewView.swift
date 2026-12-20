@@ -4,9 +4,11 @@ import SwiftUI
 /// What the PC shows, read-only: numbers, health, projects, alerts and ports.
 struct OverviewView: View {
     @Environment(AppModel.self) private var model
+    // `-demoProject web` (screenshots) opens a project.
+    @State private var path: [String] = UserDefaults.standard.string(forKey: "demoProject").map { [$0] } ?? []
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(spacing: 14) {
                     if model.link != .online { LinkBanner(link: model.link) }
@@ -31,12 +33,17 @@ struct OverviewView: View {
                     Card(title: "dashboard.projects", trailing: count(model.dashboard.projects.count)) {
                         if model.dashboard.projects.isEmpty { Empty(key: "dashboard.noProjects") }
                         ForEach(Array(model.dashboard.projects.enumerated()), id: \.element.id) { index, project in
-                            Row(first: index == 0) {
-                                Initial(name: project.name)
-                                Text(project.name).lineLimit(1)
-                            } trailing: {
-                                StateBadge(state: project.state)
+                            NavigationLink(value: project.id) {
+                                Row(first: index == 0) {
+                                    Initial(name: project.name)
+                                    Text(project.name).lineLimit(1)
+                                } trailing: {
+                                    StateBadge(state: project.state)
+                                    Image(systemName: "chevron.forward").font(.system(size: 12))
+                                        .foregroundStyle(Ink.text4)
+                                }
                             }
+                            .buttonStyle(.plain)
                         }
                     }
                     if !model.dashboard.alerts.isEmpty {
@@ -80,6 +87,7 @@ struct OverviewView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { StatusPill(link: model.link) }
             }
+            .navigationDestination(for: String.self) { id in ProjectView(projectId: id) }
         }
     }
 
@@ -126,7 +134,7 @@ private struct HealthRow: View {
     }
 }
 
-private struct StateBadge: View {
+struct StateBadge: View {
     let state: ProjectState
 
     var body: some View {

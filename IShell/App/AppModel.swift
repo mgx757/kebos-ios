@@ -53,6 +53,34 @@ final class AppModel {
     private(set) var justCreated: String?
     @ObservationIgnored private var pendingCreate: UInt64?
 
+    /// Start, stop and restart: where each project's action stands.
+    private(set) var control = ProjectControl()
+
+    /// A project's run logs, and the log texts being read.
+    enum LogList: Equatable {
+        case loading
+        case ready([LogInfo])
+        case failed(WireCode?)
+    }
+
+    struct LogView: Equatable {
+        var pieces: LogPieces
+        var loading = true
+        var failed: WireCode?
+        /// The PC has nothing more to read after the last piece (the end of the file).
+        var atEnd = false
+    }
+
+    private(set) var logLists: [String: LogList] = [:]
+    private(set) var logViews: [String: LogView] = [:]
+    /// What a request id was for: the list of a project, or one log.
+    @ObservationIgnored private var logRequests: [UInt64: LogRequest] = [:]
+
+    private enum LogRequest {
+        case list(project: String)
+        case piece(logId: String)
+    }
+
     @ObservationIgnored private var client: Client?
     @ObservationIgnored private var sinks: [String: @MainActor (Data) -> Void] = [:]
     @ObservationIgnored private var ackTask: Task<Void, Never>?
@@ -79,7 +107,7 @@ final class AppModel {
                     deviceId: String(repeating: "ab", count: 16), name: "WORKSTATION", host: "workstation.local",
                     addresses: [], port: 47821, certSha256: Data(count: 32), keyKind: .software, keyBlob: Data()))
                 link = .online
-                tiers = [.read, .terminal, .terminalWrite, .terminalCreate]
+                tiers = [.read, .actions, .terminal, .terminalWrite, .terminalCreate]
                 dashboard = Demo.dashboard()
             }
         } else {
@@ -197,7 +225,7 @@ final class AppModel {
             self.resetForOtherPC()
             self.book = next
             if self.isDemo {
-                self.tiers = [.read, .terminal, .terminalWrite, .terminalCreate]
+                self.tiers = [.read, .actions, .terminal, .terminalWrite, .terminalCreate]
                 self.dashboard = Demo.dashboard()
                 self.link = .online
             } else {
@@ -219,6 +247,10 @@ final class AppModel {
         justCreated = nil
         pendingCreate = nil
         creation = .idle
+        control = ProjectControl()
+        logLists = [:]
+        logViews = [:]
+        logRequests = [:]
     }
 
     // MARK: Terminals
@@ -287,6 +319,136 @@ final class AppModel {
         createdHere.remove(session)
         closeTerminal(session)
         Task { _ = try? await client.send(.sessionClose(SessionClose(sessionId: session))) }
+    }
+
+    // MARK: Projects
+
+    var canControlProjects: Bool { tiers.contains(.actions) }
+
+    /// Starts, stops or restarts a project. The key signs it, which for a Secure Enclave
+    /// key asks for Face ID. The PC answers with the project's new state.
+    func perform(_ kind: Client.ProjectActionKind, on project: String) {
+        guard canControlProjects, link == .online, !control.isBusy(project) else { return }
+        control.begin(project)
+        if isDemo {
+            control.sent(id: 1, project: project)
+            let state: ProjectState = kind == .stop ? .stopped : .starting
+            _ = control.answered(Envelope(id: 1, body: .event(EventBody(event: .projectState(projectId: project, state: state)))))
+            _ = dashboard.apply(.event(EventBody(event: .projectState(projectId: project, state: state))))
+            return
+        }
+        Task { [weak self] in
+            guard let self, let client = self.client, let paired = self.paired else { return }
+            do {
+                let key = try DeviceKeys.load(kind: paired.keyKind, blob: paired.keyBlob)
+                let id = try await client.projectAction(kind, project: project, key: key)
+                self.control.sent(id: id, project: project)
+            } catch {
+                // Face ID was cancelled, or the connection went.
+                self.control.abandon(project)
+                return
+            }
+            // An answer that never comes is not waited for forever.
+            try? await Task.sleep(for: .seconds(20))
+            self.control.timedOut(project)
+        }
+    }
+
+    func dismissOutcome(_ project: String) { control.dismiss(project) }
+
+    /// Asks which runs of a project have a log (no Face ID: the list holds no output).
+    func loadLogs(of project: String) {
+        guard canControlProjects, link == .online else { return }
+        logLists[project] = .loading
+        if isDemo {
+            logLists[project] = .ready(Demo.logs)
+            return
+        }
+        Task { [weak self] in
+            guard let self, let client = self.client else { return }
+            do {
+                let id = try await client.listLogs(project: project)
+                self.logRequests[id] = .list(project: project)
+            } catch {
+                self.logLists[project] = .failed(nil)
+            }
+        }
+    }
+
+    /// Reads a piece of a log: the end of it the first time, then earlier or later pieces.
+    /// Each piece is signed, so each asks for Face ID.
+    func readLog(_ info: LogInfo, of project: String, piece: LogPieceKind = .tail) {
+        guard canControlProjects, link == .online else { return }
+        var view = logViews[info.id] ?? LogView(pieces: LogPieces(size: info.size))
+        let request: (offset: UInt64, length: UInt32)?
+        switch piece {
+        case .tail: request = view.pieces.pieces.isEmpty ? view.pieces.firstRequest : nil
+        case .earlier: request = view.pieces.earlierRequest
+        case .later: request = view.pieces.laterRequest
+        }
+        guard let request, !(view.loading && !view.pieces.pieces.isEmpty) else { return }
+        if info.size == 0 {
+            view.loading = false
+            view.atEnd = true
+            logViews[info.id] = view
+            return
+        }
+        view.loading = true
+        view.failed = nil
+        logViews[info.id] = view
+        if isDemo {
+            view.pieces.add(offset: request.offset, data: Data(Demo.logText.utf8))
+            view.loading = false
+            view.atEnd = true
+            logViews[info.id] = view
+            return
+        }
+        Task { [weak self] in
+            guard let self, let client = self.client, let paired = self.paired else { return }
+            do {
+                let key = try DeviceKeys.load(kind: paired.keyKind, blob: paired.keyBlob)
+                let id = try await client.readLog(
+                    project: project, log: info.id, offset: request.offset, length: request.length, key: key)
+                self.logRequests[id] = .piece(logId: info.id)
+            } catch {
+                // Face ID was cancelled, or the connection went.
+                self.logViews[info.id]?.loading = false
+            }
+        }
+    }
+
+    enum LogPieceKind { case tail, earlier, later }
+
+    /// Frees a log's text when its screen closes.
+    func closeLog(_ id: String) { logViews[id] = nil }
+
+    /// A log answer, or an error for a log request. Whether it was one.
+    private func handleLogs(_ envelope: Envelope) -> Bool {
+        switch envelope.body {
+        case let .logs(list):
+            guard case .list? = logRequests.removeValue(forKey: envelope.id) else { return false }
+            logLists[list.projectId] = .ready(list.logs)
+            return true
+        case let .logChunk(chunk):
+            guard case .piece? = logRequests.removeValue(forKey: envelope.id),
+                  var view = logViews[chunk.logId] else { return false }
+            view.pieces.add(offset: chunk.offset, data: chunk.data)
+            view.loading = false
+            view.atEnd = chunk.end
+            logViews[chunk.logId] = view
+            return true
+        case let .error(error):
+            switch logRequests.removeValue(forKey: envelope.id) {
+            case let .list(project)?: logLists[project] = .failed(error.code)
+            case let .piece(logId)?:
+                logViews[logId]?.loading = false
+                logViews[logId]?.failed = error.code
+            case nil: return false
+            }
+            return true
+        default:
+            return false
+        }
     }
 
     // MARK: Typing
@@ -407,6 +569,12 @@ final class AppModel {
     }
 
     private func handle(_ envelope: Envelope) {
+        // An answer to a project action also moves the project on the board.
+        if control.answered(envelope) {
+            dashboard.apply(envelope.body)
+            return
+        }
+        if handleLogs(envelope) { return }
         switch envelope.body {
         case let .output(output):
             if let data = watch.receive(output) {
@@ -499,6 +667,8 @@ final class AppModel {
                 }
                 defer {
                     keepAlive.cancel()
+                    self.control.connectionLost()
+                    self.logRequests = [:]
                     self.client = nil
                     self.typing.closeAll()
                     self.outbox = [:]
