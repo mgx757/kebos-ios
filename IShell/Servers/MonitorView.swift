@@ -296,7 +296,7 @@ private struct ServicesPane: View {
                         .buttonStyle(.plain)
                     }
                 }
-                Text(canAct ? "monitor.tapForActions" : "monitor.tapForLogs")
+                Text(canAct ? LocalizedStringKey("monitor.tapForActions") : LocalizedStringKey("monitor.tapForLogs"))
                     .font(Face.text(12, relativeTo: .caption)).foregroundStyle(Ink.text3)
             }
         }

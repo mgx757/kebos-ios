@@ -3,7 +3,9 @@ import SwiftUI
 /// Which computer this phone is paired with, and how to forget it.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
+    @Environment(AppLock.self) private var lock
     @State private var confirmForget = false
+    @State private var lockFailed = false
 
     var body: some View {
         NavigationStack {
@@ -19,6 +21,16 @@ struct SettingsView: View {
                             .foregroundStyle(Ink.text3).padding(.horizontal, 4)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    Card(title: "settings.security") {
+                        Toggle("applock.setting", isOn: Binding(
+                            get: { lock.isEnabled },
+                            set: { on in Task { lockFailed = !(await lock.setEnabled(on)) } }
+                        ))
+                        .tint(Ink.amber).padding(14)
+                    }
+                    Text(lockFailed ? LocalizedStringKey("applock.enableFailed") : LocalizedStringKey("applock.settingNote")).font(Face.text(12, relativeTo: .caption))
+                        .foregroundStyle(lockFailed ? Ink.stop : Ink.text3).padding(.horizontal, 4)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     Card(title: "settings.about") {
                         Line(first: true, label: "settings.version", value: version, mono: true)
                     }

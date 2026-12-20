@@ -36,7 +36,7 @@ for pane in overview services docker processes logs; do
 done
 shot monitor-overview-ar-dark ar ar_SA dark -demo -demo-monitor -demoPane overview
 shot monitor-services-ar-dark ar ar_SA dark -demo -demo-monitor -demoPane services
-for tab in terminals servers settings; do
+for tab in terminals servers activity settings; do
   shot "$tab-en-dark" en en_US dark -demo -demoTab "$tab"
   shot "$tab-ar-dark" ar ar_SA dark -demo -demoTab "$tab"
 done

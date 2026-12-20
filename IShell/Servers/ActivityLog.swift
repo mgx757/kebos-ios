@@ -15,6 +15,13 @@ struct ActivityEntry: Codable, Identifiable, Equatable {
     var ok: Bool
 }
 
+extension ActivityEntry {
+    /// What was done, as a word: Start, Stop, Restart, or Ran for a saved command.
+    static func verbLabel(_ raw: String) -> String {
+        raw == "run" ? String(localized: "quick.ran") : (ServiceVerb(rawValue: raw) ?? .restart).label
+    }
+}
+
 @MainActor @Observable final class ActivityLog {
     private(set) var entries: [ActivityEntry]
     @ObservationIgnored private let url: URL?
@@ -48,6 +55,12 @@ struct ActivityEntry: Codable, Identifiable, Equatable {
         entries = Array(entries.prefix(200))
         guard let url, let data = try? JSONEncoder().encode(entries) else { return }
         try? data.write(to: url, options: [.atomic, .completeFileProtection])
+    }
+
+    func clear() {
+        entries = []
+        guard let url else { return }
+        try? FileManager.default.removeItem(at: url)
     }
 
     func recent(for server: Server.ID, limit: Int = 5) -> [ActivityEntry] {
