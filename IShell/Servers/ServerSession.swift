@@ -124,6 +124,12 @@ import Observation
         }
     }
 
+    /// Runs something on the connection, for the monitor. Fails if there is none.
+    func withClient<T>(_ body: (SSHClient) async throws -> T) async throws -> T {
+        guard let client, client.isOpen else { throw SSHFailure.closed(nil) }
+        return try await body(client)
+    }
+
     func type(_ bytes: Data) { shell?.write(bytes) }
     func resize(cols: Int, rows: Int) { shell?.resize(cols: cols, rows: rows) }
 

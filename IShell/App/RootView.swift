@@ -8,6 +8,13 @@ struct RootView: View {
         if model.paired == nil, model.isDemo {
             // Screenshots of the pairing screen. Without a computer the app still opens: the servers work on their own.
             PairView()
+        } else if model.isDemo, ProcessInfo.processInfo.arguments.contains("-demo-monitor") {
+            // For screenshots: a server's monitor with made-up values, on the pane named by `-demoPane`.
+            NavigationStack {
+                MonitorView(model: MonitorModel(
+                    serverName: "web-1", source: .demo,
+                    pane: MonitorModel.Pane(rawValue: UserDefaults.standard.string(forKey: "demoPane") ?? "") ?? .overview))
+            }
         } else if model.isDemo, ProcessInfo.processInfo.arguments.contains("-demo-terminal"),
                   let session = model.dashboard.sessions.first {
             NavigationStack { TerminalScreen(session: session) }
