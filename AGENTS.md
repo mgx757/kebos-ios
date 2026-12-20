@@ -20,6 +20,10 @@ open IShell.xcodeproj
 
 Run `xcodegen generate` again after every pull.
 
+## Package pins (Xcode Cloud)
+
+Xcode Cloud will not resolve packages by itself. `ci_scripts/Package.resolved` holds the pins of every package the app uses, and `ci_post_clone.sh` copies it into the generated project. When a package is added, removed or changes version (in `project.yml` or `Packages/IShellCore/Package.swift`), update that file, or the cloud build fails with "an out-of-date resolved file was detected". `Packages/IShellCore/Package.resolved` is not tracked: `swift test` rewrites it with the library's pins alone.
+
 ## Rules for every change
 
 1. **Never edit `IShell.xcodeproj` by hand or through Xcode's settings UI.** It is overwritten on the next generate. Targets, build settings, Info.plist keys, permissions, packages, team and version all go in `project.yml`.
