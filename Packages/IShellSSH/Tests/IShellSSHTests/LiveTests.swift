@@ -118,3 +118,59 @@ final class LiveTests: XCTestCase {
         await client.close()
     }
 }
+
+/// The monitoring commands on a real machine. What a machine lacks (systemd, Docker, ss) must come back as
+/// "unavailable", never as a crash or an empty guess.
+final class LiveMonitorTests: XCTestCase {
+    private func client() async throws -> SSHClient {
+        guard let text = ProcessInfo.processInfo.environment["KEBOS_SSHD"] else { throw XCTSkip("KEBOS_SSHD is not set") }
+        let parts = text.split(separator: ":", maxSplits: 4).map(String.init)
+        guard parts.count == 5, let port = Int(parts[1]) else { throw XCTSkip("KEBOS_SSHD is malformed") }
+        return try await SSHClient.connect(
+            host: parts[0], port: port, user: parts[2], credential: .password(parts[3]),
+            trust: HostTrust(pinned: nil), approval: FixedApproval(true))
+    }
+
+    func testTheOverviewOfThisMachine() async throws {
+        let client = try await client()
+        let o = try await client.overview()
+        XCTAssertFalse(o.host.isEmpty)
+        XCTAssertGreaterThan(o.uptimeSeconds ?? 0, 0)
+        XCTAssertEqual(o.load.count, 3)
+        XCTAssertGreaterThanOrEqual(o.cpuCount ?? 0, 1)
+        XCTAssertGreaterThan(o.memoryTotalKB ?? 0, 0)
+        XCTAssertNotNil(o.cpuPercent)
+        XCTAssertNotNil(o.receiveBytesPerSecond)
+        XCTAssertNotNil(o.disks.first { $0.mount == "/" })
+        await client.close()
+    }
+
+    func testProcessesAreListedBusiestFirst() async throws {
+        let client = try await client()
+        let rows = try await client.processes()
+        XCTAssertFalse(rows.isEmpty)
+        XCTAssertLessThanOrEqual(rows.count, 20)
+        XCTAssertEqual(rows.map(\.cpu), rows.map(\.cpu).sorted(by: >))
+        await client.close()
+    }
+
+    func testWhatIsNotThereIsSaidSo() async throws {
+        let client = try await client()
+        // Whatever this machine has, each call either answers or says why not.
+        for call in [{ try await client.services().isEmpty }, { try await client.containers().isEmpty }, { try await client.listeningPorts().isEmpty }] {
+            do { _ = try await call() } catch { XCTAssertTrue(error is MonitorError, "\(error)") }
+        }
+        await client.close()
+    }
+
+    func testTheJournalRefusesABadUnitAndAnswersForTheSystem() async throws {
+        let client = try await client()
+        do {
+            _ = try await client.journal(unit: "x; touch /tmp/pwned")
+            XCTFail("ran")
+        } catch { XCTAssertEqual(error as? MonitorError, .unavailable("Not a unit name")) }
+        let text = try await client.journal(lines: 20)
+        XCTAssertFalse(text.contains("pwned"))
+        await client.close()
+    }
+}
