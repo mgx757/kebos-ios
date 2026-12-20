@@ -31,6 +31,11 @@ shot pair-ar-dark ar ar_SA dark -demo-pair
 shot home-ar-dark ar ar_SA dark -demo
 shot terminal-ar-dark ar ar_SA dark -demo -demo-terminal
 shot typing-en-dark en en_US dark -demo -demo-terminal -demo-typing
+for pane in overview services docker processes logs; do
+  shot "monitor-$pane-en-dark" en en_US dark -demo -demo-monitor -demoPane "$pane"
+done
+shot monitor-overview-ar-dark ar ar_SA dark -demo -demo-monitor -demoPane overview
+shot monitor-services-ar-dark ar ar_SA dark -demo -demo-monitor -demoPane services
 for tab in terminals servers settings; do
   shot "$tab-en-dark" en en_US dark -demo -demoTab "$tab"
   shot "$tab-ar-dark" ar ar_SA dark -demo -demoTab "$tab"

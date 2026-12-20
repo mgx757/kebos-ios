@@ -7,6 +7,8 @@ struct ServerScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var session: ServerSession
     @State private var terminal = false
+    @State private var monitor: MonitorModel?
+    @State private var monitoring = false
     @State private var confirmDelete = false
     @State private var confirmReset = false
     @State private var copied = false
@@ -64,6 +66,9 @@ struct ServerScreen: View {
         .toolbarBackground(Ink.chrome, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .navigationDestination(isPresented: $terminal) { SSHTerminalScreen(session: session) }
+        .navigationDestination(isPresented: $monitoring) {
+            if let monitor { MonitorView(model: monitor) }
+        }
         .confirmationDialog("servers.deleteConfirm", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("servers.delete", role: .destructive) {
                 session.disconnect()
@@ -81,8 +86,10 @@ struct ServerScreen: View {
     @ViewBuilder private var statusCard: some View {
         switch session.state {
         case .idle, .connected:
-            Button { open() } label: { Label("servers.open", systemImage: "terminal") }
+            Button { open(monitoring: true) } label: { Label("monitor.open", systemImage: "gauge.with.dots.needle.67percent") }
                 .buttonStyle(AmberButton())
+            Button { open() } label: { Label("servers.open", systemImage: "terminal") }
+                .buttonStyle(AmberButton(quiet: true))
         case .connecting:
             Card {
                 HStack(spacing: 12) { ProgressView().tint(Ink.amber); Text("servers.connecting") }.padding(14)
@@ -129,7 +136,7 @@ struct ServerScreen: View {
                     if case let .unreachable(why) = problem, !why.isEmpty {
                         Text(why).font(Face.mono(11)).foregroundStyle(Ink.text3)
                     }
-                    Button("servers.retry") { open() }.buttonStyle(AmberButton())
+                    Button("servers.retry") { open(monitoring: false) }.buttonStyle(AmberButton())
                 }
                 .padding(14)
             }
@@ -149,10 +156,16 @@ struct ServerScreen: View {
         }
     }
 
-    private func open() {
+    private func open(monitoring: Bool = false) {
         Task {
             if !session.isConnected { await session.connect() }
-            if session.state == .connected { terminal = true }
+            guard session.state == .connected else { return }
+            if monitoring {
+                monitor = MonitorModel(serverName: session.server.name, source: .live(session))
+                self.monitoring = true
+            } else {
+                terminal = true
+            }
         }
     }
 
