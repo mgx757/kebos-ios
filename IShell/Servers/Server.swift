@@ -1,4 +1,5 @@
 import Foundation
+import IShellSSH
 import Observation
 
 /// A server the phone logs in to over SSH. Holds nothing secret: keys and
@@ -30,6 +31,7 @@ struct Server: Codable, Identifiable, Equatable {
     var level = 1
     var createdAt = Date()
 
+    var controlLevel: ControlLevel { ControlLevel(rawValue: level) ?? .watch }
     var address: String { port == 22 ? host : "\(host):\(port)" }
     var login: String { "\(user)@\(address)" }
 }

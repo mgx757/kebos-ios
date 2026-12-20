@@ -14,8 +14,9 @@ struct MonitorView: View {
                 VStack(spacing: 14) {
                     switch model.pane {
                     case .overview: OverviewPane(state: model.overview)
-                    case .services: ServicesPane(state: model.services) { model.showLogs(of: $0) }
-                    case .docker: DockerPane(state: model.containers)
+                    case .services: ServicesPane(state: model.services, canAct: model.canAct,
+                                                 showLogs: { model.showLogs(of: $0) }, act: { model.request($0) })
+                    case .docker: DockerPane(state: model.containers, canAct: model.canAct) { model.request($0) }
                     case .processes: ProcessesPane(processes: model.processes, ports: model.ports)
                     case .logs: LogsPane(model: model)
                     }
@@ -23,6 +24,16 @@ struct MonitorView: View {
                 .padding(14)
             }
             .refreshable { await model.load(model.pane) }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) { OutcomeBanner(model: model) }
+        .confirmationDialog(
+            model.pending.map { $0.verb.question(target: $0.target, server: model.serverName) } ?? "",
+            isPresented: Binding(get: { model.pending != nil }, set: { if !$0 { model.pending = nil } }),
+            titleVisibility: .visible, presenting: model.pending
+        ) { action in
+            Button(action.verb.label, role: action.isDisruptive ? .destructive : nil) { Task { await model.confirm() } }
+        } message: { _ in
+            Text("monitor.confirmNote")
         }
         .inkPage()
         .navigationTitle(model.serverName)
@@ -236,7 +247,9 @@ private struct OverviewPane: View {
 
 private struct ServicesPane: View {
     let state: Load<[SystemdUnit]>
+    let canAct: Bool
     let showLogs: (String) -> Void
+    let act: (ServerAction) -> Void
     @State private var onlyProblems = false
 
     var body: some View {
@@ -255,7 +268,16 @@ private struct ServicesPane: View {
             } else {
                 Card(title: "monitor.services", trailing: String(shown.count)) {
                     ForEach(Array(shown.enumerated()), id: \.element.id) { index, unit in
-                        Button { showLogs(unit.name) } label: {
+                        Menu {
+                            Button { showLogs(unit.name) } label: { Label("monitor.showLog", systemImage: "text.alignleft") }
+                            if canAct {
+                                ForEach(ServiceVerb.allCases, id: \.self) { verb in
+                                    Button(role: verb == .stop ? .destructive : nil) { act(.service(unit.name, verb)) } label: {
+                                        Label(verb.label, systemImage: verb.symbol)
+                                    }
+                                }
+                            }
+                        } label: {
                             Row(first: index == 0) {
                                 Dot(color: tone(unit))
                                 VStack(alignment: .leading, spacing: 2) {
@@ -274,7 +296,8 @@ private struct ServicesPane: View {
                         .buttonStyle(.plain)
                     }
                 }
-                Text("monitor.tapForLogs").font(Face.text(12, relativeTo: .caption)).foregroundStyle(Ink.text3)
+                Text(canAct ? "monitor.tapForActions" : "monitor.tapForLogs")
+                    .font(Face.text(12, relativeTo: .caption)).foregroundStyle(Ink.text3)
             }
         }
     }
@@ -286,6 +309,8 @@ private struct ServicesPane: View {
 
 private struct DockerPane: View {
     let state: Load<[DockerContainer]>
+    let canAct: Bool
+    let act: (ServerAction) -> Void
 
     var body: some View {
         Gate(state: state) { containers in
@@ -294,6 +319,13 @@ private struct DockerPane: View {
             } else {
                 Card(title: "monitor.docker", trailing: String(containers.count)) {
                     ForEach(Array(containers.enumerated()), id: \.element.id) { index, container in
+                        Menu {
+                            ForEach(ServiceVerb.allCases.filter { container.isRunning ? $0 != .start : $0 == .start }, id: \.self) { verb in
+                                Button(role: verb == .stop ? .destructive : nil) { act(.container(container.name, verb)) } label: {
+                                    Label(verb.label, systemImage: verb.symbol)
+                                }
+                            }
+                        } label: {
                         Row(first: index == 0) {
                             Dot(color: container.isRunning ? Ink.go : Ink.text3)
                             VStack(alignment: .leading, spacing: 2) {
@@ -309,6 +341,10 @@ private struct DockerPane: View {
                             Text(container.status).font(Face.text(11)).foregroundStyle(Ink.text3).lineLimit(2)
                                 .multilineTextAlignment(.trailing).frame(maxWidth: 120, alignment: .trailing)
                         }
+                        .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!canAct)
                     }
                 }
             }
@@ -415,5 +451,43 @@ private struct LogsPane: View {
         if lower.contains("error") || lower.contains("failed") || lower.contains("fatal") { return Ink.stop }
         if lower.contains("warn") { return Ink.amber }
         return Ink.text2
+    }
+}
+
+/// What happened to the last action, on top of the screen until dismissed.
+private struct OutcomeBanner: View {
+    let model: MonitorModel
+
+    var body: some View {
+        if model.working {
+            HStack(spacing: 10) { ProgressView().tint(Ink.amber); Text("monitor.working") }
+                .font(Face.text(14)).padding(12).frame(maxWidth: .infinity).background(Ink.chrome)
+        } else if let outcome = model.outcome {
+            let shown = text(outcome)
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: shown.ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                    .foregroundStyle(shown.ok ? Ink.go : Ink.stop)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(shown.title).font(Face.text(14, .medium))
+                    if let note = shown.note { Text(note).font(Face.text(12, relativeTo: .caption)).foregroundStyle(Ink.text2) }
+                }
+                Spacer(minLength: 0)
+                Button { model.dismissOutcome() } label: { Image(systemName: "xmark") }
+                    .foregroundStyle(Ink.text3).accessibilityLabel(Text("monitor.dismiss"))
+            }
+            .padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Ink.chrome)
+        }
+    }
+
+    private func text(_ outcome: MonitorModel.Outcome) -> (ok: Bool, title: String, note: String?) {
+        switch outcome {
+        case let .done(action):
+            (true, String(format: String(localized: "monitor.done"), action.verb.label, action.target), nil)
+        case .needsPassword: (false, String(localized: "monitor.needsPassword"), String(localized: "monitor.needsPasswordNote"))
+        case .noSudo: (false, String(localized: "monitor.noSudo"), nil)
+        case .notAllowed: (false, String(localized: "monitor.notAllowed"), String(localized: "monitor.notAllowedNote"))
+        case let .refused(line): (false, String(localized: "monitor.refused"), line.isEmpty ? nil : line)
+        case .failed: (false, String(localized: "monitor.actionFailed"), nil)
+        }
     }
 }

@@ -1,3 +1,4 @@
+import IShellSSH
 import SwiftUI
 import UIKit
 
@@ -5,6 +6,7 @@ import UIKit
 struct ServerScreen: View {
     private let store: ServerStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(ActivityLog.self) private var activity
     @State private var session: ServerSession
     @State private var terminal = false
     @State private var monitor: MonitorModel?
@@ -35,6 +37,8 @@ struct ServerScreen: View {
                         line("servers.hostKey", short(pinned), mono: true)
                     }
                 }
+                controlCard
+                recentCard
                 if session.server.pinnedKey != nil {
                     Text("servers.hostKeyNote").font(Face.text(12, relativeTo: .caption)).foregroundStyle(Ink.text3)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
@@ -80,6 +84,70 @@ struct ServerScreen: View {
             Button("servers.reset", role: .destructive) { session.forgetPinnedKey() }
         } message: { Text("servers.resetNote") }
     }
+
+    // MARK: Control
+
+    @State private var levelFailed = false
+
+    private var controlCard: some View {
+        VStack(spacing: 8) {
+            Card(title: "control.title") {
+                VStack(alignment: .leading, spacing: 10) {
+                    Picker("control.title", selection: Binding(
+                        get: { session.server.controlLevel },
+                        set: { change(to: $0) })
+                    ) {
+                        Text("control.watch").tag(ControlLevel.watch)
+                        Text("control.services").tag(ControlLevel.services)
+                    }
+                    .pickerStyle(.segmented)
+                    Text(session.server.controlLevel == .watch ? "control.watchNote" : "control.servicesNote")
+                        .font(Face.text(13)).foregroundStyle(Ink.text2)
+                    if levelFailed {
+                        Label("control.faceIDFailed", systemImage: "faceid").font(Face.text(12)).foregroundStyle(Ink.stop)
+                    }
+                }
+                .padding(14)
+            }
+            Text("control.terminalNote").font(Face.text(12, relativeTo: .caption)).foregroundStyle(Ink.text3)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
+        }
+    }
+
+    /// Raising the level asks for Face ID; lowering it does not.
+    private func change(to level: ControlLevel) {
+        levelFailed = false
+        guard level > session.server.controlLevel else { session.setLevel(level); return }
+        Task {
+            if await FaceIDAuthorizer().authorize(reason: String(localized: "control.faceIDReason")) {
+                session.setLevel(level)
+            } else {
+                levelFailed = true
+            }
+        }
+    }
+
+    @ViewBuilder private var recentCard: some View {
+        let recent = activity.recent(for: session.server.id, limit: 5)
+        if !recent.isEmpty {
+            Card(title: "control.recent") {
+                ForEach(Array(recent.enumerated()), id: \.element.id) { index, entry in
+                    Row(first: index == 0) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(entry.target).font(Face.mono(13)).lineLimit(1)
+                                .environment(\.layoutDirection, .leftToRight)
+                            Text(entry.date, style: .relative).font(Face.text(11)).foregroundStyle(Ink.text3)
+                        }
+                    } trailing: {
+                        Label(verbName(entry.verb), systemImage: entry.ok ? "checkmark" : "xmark")
+                            .font(Face.text(12)).foregroundStyle(entry.ok ? Ink.go : Ink.stop)
+                    }
+                }
+            }
+        }
+    }
+
+    private func verbName(_ raw: String) -> String { (ServiceVerb(rawValue: raw) ?? .restart).label }
 
     // MARK: The way in
 
@@ -161,7 +229,9 @@ struct ServerScreen: View {
             if !session.isConnected { await session.connect() }
             guard session.state == .connected else { return }
             if monitoring {
-                monitor = MonitorModel(serverName: session.server.name, source: .live(session))
+                let server = session.server
+                monitor = MonitorModel(serverName: server.name, source: .live(session),
+                                       record: { activity.record($0, on: server, ok: $1) })
                 self.monitoring = true
             } else {
                 terminal = true

@@ -98,6 +98,11 @@ import Observation
         return await withCheckedContinuation { answer = $0 }
     }
 
+    func setLevel(_ level: ControlLevel) {
+        server.level = level.rawValue
+        store.update(server)
+    }
+
     /// Forget the pinned key, after the person confirmed they meant to (the server was reinstalled).
     func forgetPinnedKey() {
         server.pinnedKey = nil
