@@ -45,3 +45,11 @@ App Store export-compliance answer for an SSH client; Citadel or SFTP review; wh
 - **sudo**: for any user but root the command is `sudo -n`, which fails instead of asking. The app never types, stores or asks for a sudo password. A server that wants one says so, and the screen explains the two ways out.
 - **The activity log** (`activity-log.json`, complete file protection) keeps server, target, verb, time and whether it worked. Never output, never anything typed, so nothing in it can be a secret.
 - **The terminal is still the whole account.** Levels only govern what the app does for the person; they are not a sandbox.
+
+## Phase E: quick commands
+
+- **Saved on this phone only** (`quick-commands.json`, complete file protection), as the person typed them. The editor says not to put a password or token in one, and we do not try to guess: a command is text the person chose to keep.
+- **Typed into a terminal**: it is the same as typing, so it needs nothing extra (a terminal is already the whole account). A command with control characters (Escape, Backspace, NUL ...) cannot be saved, so a saved command cannot rewrite the screen or edit the line before it runs. Without "press Return" it is typed and waits.
+- **Run and show the result**: asks for Face ID every time and shows the exact command first. It runs through the same login, with the output capped at 64 KB.
+- **The activity list** keeps only the command's name, server, time and result: never its text or output.
+- Deleting a server deletes the commands that were only for it.

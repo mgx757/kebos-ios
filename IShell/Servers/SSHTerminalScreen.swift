@@ -10,6 +10,7 @@ struct SSHTerminalScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var generation = 0
     @State private var reconnecting = false
+    @State private var picking = false
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -39,7 +40,12 @@ struct SSHTerminalScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(Ink.chrome, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
+        .sheet(isPresented: $picking) { QuickCommandPicker(session: session) }
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { picking = true } label: { Image(systemName: "bolt") }
+                    .accessibilityLabel("quick.title")
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { session.disconnect(); dismiss() } label: { Image(systemName: "xmark.circle") }
                     .accessibilityLabel("servers.disconnect")

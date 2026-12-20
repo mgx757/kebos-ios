@@ -7,10 +7,12 @@ struct ServerScreen: View {
     private let store: ServerStore
     @Environment(\.dismiss) private var dismiss
     @Environment(ActivityLog.self) private var activity
+    @Environment(QuickCommandStore.self) private var quick
     @State private var session: ServerSession
     @State private var terminal = false
     @State private var monitor: MonitorModel?
     @State private var monitoring = false
+    @State private var commands = false
     @State private var confirmDelete = false
     @State private var confirmReset = false
     @State private var copied = false
@@ -70,12 +72,14 @@ struct ServerScreen: View {
         .toolbarBackground(Ink.chrome, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .navigationDestination(isPresented: $terminal) { SSHTerminalScreen(session: session) }
+        .navigationDestination(isPresented: $commands) { QuickCommandsView(session: session) }
         .navigationDestination(isPresented: $monitoring) {
             if let monitor { MonitorView(model: monitor) }
         }
         .confirmationDialog("servers.deleteConfirm", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("servers.delete", role: .destructive) {
                 session.disconnect()
+                quick.removeAll(for: session.server.id)
                 store.remove(session.server.id)
                 dismiss()
             }
@@ -147,7 +151,9 @@ struct ServerScreen: View {
         }
     }
 
-    private func verbName(_ raw: String) -> String { (ServiceVerb(rawValue: raw) ?? .restart).label }
+    private func verbName(_ raw: String) -> String {
+        raw == "run" ? String(localized: "quick.ran") : (ServiceVerb(rawValue: raw) ?? .restart).label
+    }
 
     // MARK: The way in
 
@@ -157,6 +163,8 @@ struct ServerScreen: View {
             Button { open(monitoring: true) } label: { Label("monitor.open", systemImage: "gauge.with.dots.needle.67percent") }
                 .buttonStyle(AmberButton())
             Button { open() } label: { Label("servers.open", systemImage: "terminal") }
+                .buttonStyle(AmberButton(quiet: true))
+            Button { openCommands() } label: { Label("quick.title", systemImage: "bolt") }
                 .buttonStyle(AmberButton(quiet: true))
         case .connecting:
             Card {
@@ -221,6 +229,14 @@ struct ServerScreen: View {
         case .faceIDCancelled: "servers.error.faceID"
         case .unreachable: "servers.error.unreachable"
         case .closed: "servers.error.closed"
+        }
+    }
+
+    private func openCommands() {
+        Task {
+            if !session.isConnected { await session.connect() }
+            guard session.state == .connected else { return }
+            commands = true
         }
     }
 

@@ -40,6 +40,16 @@ struct ActivityEntry: Codable, Identifiable, Equatable {
         try? data.write(to: url, options: [.atomic, .completeFileProtection])
     }
 
+    /// A saved command was run and its result shown. Only its name is kept, never the command or what came back.
+    func recordRun(named name: String, on server: Server, ok: Bool) {
+        entries.insert(ActivityEntry(
+            serverId: server.id, serverName: server.name, verb: "run",
+            target: name, isContainer: false, ok: ok), at: 0)
+        entries = Array(entries.prefix(200))
+        guard let url, let data = try? JSONEncoder().encode(entries) else { return }
+        try? data.write(to: url, options: [.atomic, .completeFileProtection])
+    }
+
     func recent(for server: Server.ID, limit: Int = 5) -> [ActivityEntry] {
         Array(entries.lazy.filter { $0.serverId == server }.prefix(limit))
     }
