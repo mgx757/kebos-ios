@@ -172,6 +172,8 @@ public struct Snapshot: Codable, Equatable, Sendable {
 
 public struct EventBody: Codable, Equatable, Sendable {
     public var event: Event
+
+    public init(event: Event) { self.event = event }
 }
 
 /// `project.start`, `project.stop` and `project.restart`.
