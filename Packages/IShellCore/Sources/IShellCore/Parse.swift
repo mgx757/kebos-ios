@@ -160,6 +160,12 @@ func within(_ body: Body) -> Bool {
     case let .resize(p):
         return Check.ident(p.sessionId) && (1 ... 1000).contains(Int(p.cols))
             && (1 ... 1000).contains(Int(p.rows))
+    case let .sessionCreate(p):
+        return Check.signed(p.counter, p.signature)
+    case let .sessionCreated(p):
+        return Check.ident(p.sessionId)
+    case let .sessionClose(p):
+        return Check.ident(p.sessionId)
     case .ping, .pong:
         return true
     case let .error(p):

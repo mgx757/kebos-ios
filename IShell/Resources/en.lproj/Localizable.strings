@@ -292,3 +292,14 @@
 "check.roundTrip" = "Answer time";
 "check.noAnswer" = "It did not answer a simple command";
 "check.stopped" = "Stopped here";
+
+"terminals.new" = "New terminal on the PC";
+"terminals.ok" = "OK";
+"terminals.cancel" = "Cancel";
+"terminals.close" = "Close this terminal";
+"terminals.closeConfirm" = "Close this terminal on the PC? Whatever is running in it stops.";
+"terminals.createFailedTitle" = "No terminal was opened";
+"terminals.createDenied" = "The PC does not allow this phone to open terminals. Turn it on in the Phone settings of OLUZA Shell.";
+"terminals.createBusy" = "This phone already has three terminals open on the PC. Close one first.";
+"terminals.createLimit" = "Too many terminals were opened in the last hour. Try again later.";
+"terminals.createFailed" = "The PC did not answer. Check the connection and try again.";

@@ -19,6 +19,7 @@ public enum Transcript {
         case projectRestart = 3
         case logsRead = 4
         case inputOpen = 5
+        case sessionCreate = 6
 
         /// The `type` of the message it belongs to.
         public init?(type: String) {
@@ -28,6 +29,7 @@ public enum Transcript {
             case "project.restart": self = .projectRestart
             case "logs.read": self = .logsRead
             case "input.open": self = .inputOpen
+            case "session.create": self = .sessionCreate
             default: return nil
             }
         }

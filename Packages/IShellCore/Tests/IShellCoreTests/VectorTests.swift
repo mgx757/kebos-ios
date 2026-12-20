@@ -34,7 +34,7 @@ final class VectorTests: XCTestCase {
     func testEveryValidFrameIsReadAndWrittenBack() throws {
         let file = try load("frames")
         let valid = try XCTUnwrap(file["valid"] as? [[String: Any]])
-        XCTAssertEqual(valid.count, 30)
+        XCTAssertEqual(valid.count, 33)
         for vector in valid {
             let name = vector["name"] as? String ?? "?"
             let frame = try bytes(vector["frameHex"])
@@ -94,7 +94,7 @@ final class VectorTests: XCTestCase {
         let nonce = try bytes(file["nonceHex"])
         let token = try XCTUnwrap(file["token"] as? String)
         let vectors = try XCTUnwrap(file["vectors"] as? [[String: Any]])
-        XCTAssertEqual(vectors.count, 8)
+        XCTAssertEqual(vectors.count, 9)
         for vector in vectors {
             let name = vector["name"] as? String ?? "?"
             let expected = try bytes(vector["bytesHex"])

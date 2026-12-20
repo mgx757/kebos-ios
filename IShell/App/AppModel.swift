@@ -35,6 +35,20 @@ final class AppModel {
     /// The write windows the PC opened (needs the `terminalWrite` tier).
     private(set) var typing = TypingWindows()
 
+    /// A terminal the phone asked the PC to open.
+    enum Creation: Equatable {
+        case idle
+        case creating
+        case failed(WireCode?)
+    }
+
+    private(set) var creation = Creation.idle
+    /// The terminals this phone opened on the PC (the PC lets it close only those).
+    private(set) var createdHere: Set<String> = []
+    /// The newest one, until the screen has opened it.
+    private(set) var justCreated: String?
+    @ObservationIgnored private var pendingCreate: UInt64?
+
     @ObservationIgnored private var client: Client?
     @ObservationIgnored private var sinks: [String: @MainActor (Data) -> Void] = [:]
     @ObservationIgnored private var ackTask: Task<Void, Never>?
@@ -58,7 +72,7 @@ final class AppModel {
                     deviceId: String(repeating: "ab", count: 16), name: "WORKSTATION", host: "workstation.local",
                     addresses: [], port: 47821, certSha256: Data(count: 32), keyKind: .software, keyBlob: Data())
                 link = .online
-                tiers = [.read, .terminal, .terminalWrite]
+                tiers = [.read, .terminal, .terminalWrite, .terminalCreate]
                 dashboard = Demo.dashboard()
             }
         } else {
@@ -164,6 +178,48 @@ final class AppModel {
         outbox[session] = nil
         guard let detach = watch.close(session) else { return }
         Task { _ = try? await client?.send(detach) }
+    }
+
+    // MARK: New terminals on the PC
+
+    var canCreateTerminals: Bool { tiers.contains(.terminalCreate) && canWatchTerminals }
+
+    /// Asks the PC to open one ordinary terminal. The key signs it, which for a
+    /// Secure Enclave key asks for Face ID. The phone chooses nothing else:
+    /// the PC picks its default shell and folder, and never an administrator one.
+    func newTerminal() {
+        guard canCreateTerminals, link == .online, creation != .creating else { return }
+        creation = .creating
+        if isDemo { creation = .idle; return }
+        Task { [weak self] in
+            guard let self, let client = self.client, let paired = self.paired else { return }
+            do {
+                let key = try DeviceKeys.load(kind: paired.keyKind, blob: paired.keyBlob)
+                self.pendingCreate = try await client.createSession(key: key)
+            } catch {
+                // Face ID was cancelled, or the connection went.
+                self.creation = .idle
+                return
+            }
+            // An answer that never comes is not waited for forever.
+            try? await Task.sleep(for: .seconds(15))
+            if self.creation == .creating, self.pendingCreate != nil {
+                self.pendingCreate = nil
+                self.creation = .failed(nil)
+            }
+        }
+    }
+
+    func dismissCreation() { creation = .idle }
+
+    func openedCreated() { justCreated = nil }
+
+    /// Closes a terminal this phone opened. The PC answers with a detach.
+    func closeCreated(_ session: String) {
+        guard createdHere.contains(session), !isDemo, let client else { return }
+        createdHere.remove(session)
+        closeTerminal(session)
+        Task { _ = try? await client.send(.sessionClose(SessionClose(sessionId: session))) }
     }
 
     // MARK: Typing
@@ -295,7 +351,18 @@ final class AppModel {
             typing.close(detach.sessionId)
         case let .inputWindow(window):
             windowOpened(window)
+        case let .sessionCreated(created):
+            guard envelope.id == pendingCreate else { return }
+            pendingCreate = nil
+            creation = .idle
+            createdHere.insert(created.sessionId)
+            justCreated = created.sessionId
         case let .error(error):
+            if envelope.id != 0, envelope.id == pendingCreate {
+                pendingCreate = nil
+                creation = .failed(error.code)
+                return
+            }
             if typing.failed(id: envelope.id, code: error.code) { return }
             if watch.failed(id: envelope.id, code: error.code) { return }
             // Typing that the PC refuses means the window is gone, whichever message it was.

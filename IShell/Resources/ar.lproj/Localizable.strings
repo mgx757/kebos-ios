@@ -292,3 +292,14 @@
 "check.roundTrip" = "زمن الرد";
 "check.noAnswer" = "لم يرد على أمر بسيط";
 "check.stopped" = "توقف هنا";
+
+"terminals.new" = "طرفية جديدة على الحاسوب";
+"terminals.ok" = "حسنًا";
+"terminals.cancel" = "إلغاء";
+"terminals.close" = "إغلاق هذه الطرفية";
+"terminals.closeConfirm" = "إغلاق هذه الطرفية على الحاسوب؟ كل ما يعمل فيها سيتوقف.";
+"terminals.createFailedTitle" = "لم تُفتح طرفية";
+"terminals.createDenied" = "الحاسوب لا يسمح لهذا الهاتف بفتح طرفيات. فعّل ذلك من إعدادات الهاتف في OLUZA Shell.";
+"terminals.createBusy" = "لهذا الهاتف ثلاث طرفيات مفتوحة على الحاسوب. أغلق إحداها أولًا.";
+"terminals.createLimit" = "فُتحت طرفيات كثيرة خلال الساعة الأخيرة. حاول لاحقًا.";
+"terminals.createFailed" = "لم يرد الحاسوب. تحقق من الاتصال وأعد المحاولة.";

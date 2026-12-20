@@ -37,6 +37,8 @@ final class FakeHost: @unchecked Sendable {
         case oversizeBeforeSignIn
         /// Holds the `terminalWrite` tier and checks `input.open` like the PC does.
         case typing
+        /// Also holds `terminalCreate` and checks `session.create` like the PC does.
+        case creating
     }
 
     let cert = Data(repeating: 0xcd, count: 32)
@@ -52,6 +54,8 @@ final class FakeHost: @unchecked Sendable {
     private(set) var lastCounter: UInt64 = 0
     /// The sessions a good `input.open` was accepted for.
     private(set) var opened: [String] = []
+    /// How many terminals a good `session.create` was accepted for.
+    private(set) var created = 0
 
     init(end: PipeEnd, mode: Mode = .normal, knownKey: Data? = nil) {
         self.end = end
@@ -136,6 +140,13 @@ final class FakeHost: @unchecked Sendable {
                 try await typing(device: device, key: key)
                 return
             }
+            if case .creating = mode {
+                try await send(.ready(Ready(
+                    deviceId: auth.deviceId, tiers: [.read, .terminal, .terminalWrite, .terminalCreate])))
+                try await send(snapshot)
+                try await typing(device: device, key: key)
+                return
+            }
             try await send(.ready(Ready(deviceId: auth.deviceId, tiers: [.read])))
             try await send(snapshot)
         default:
@@ -148,6 +159,21 @@ final class FakeHost: @unchecked Sendable {
     private func typing(device: Data, key: Data) async throws {
         while true {
             let message = try await read()
+            if case let .sessionCreate(create) = message.body {
+                let bytes = Transcript.action(
+                    device: device, connection: connection, counter: create.counter,
+                    code: .sessionCreate, parameters: [])
+                guard create.counter > lastCounter, let bytes,
+                      Signature.verify(publicKey: key, message: bytes, signature: create.signature)
+                else {
+                    try await send(.error(WireError(code: .authFailed, message: "No.")), id: message.id)
+                    continue
+                }
+                lastCounter = create.counter
+                created += 1
+                try await send(.sessionCreated(SessionCreated(sessionId: "new\(created)")), id: message.id)
+                continue
+            }
             guard case let .inputOpen(open) = message.body else { continue }
             let bytes = Transcript.action(
                 device: device, connection: connection, counter: open.counter,

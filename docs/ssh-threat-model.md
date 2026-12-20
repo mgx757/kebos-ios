@@ -59,3 +59,7 @@ App Store export-compliance answer for an SSH client; Citadel or SFTP review; wh
 - **App lock** (off by default): when the app returns from the background it asks for Face ID (passcode as fallback), and while it is not in front a plain cover hides the screen, so the app switcher keeps no picture of a server. Turning it on first proves Face ID or the passcode works, so nobody locks themselves out. It guards the app, not the data: keys and passwords are already behind their own Face ID.
 - **Activity tab**: the log of what this phone did (server, name, time, result), with a clear button. No commands, no output.
 - **Connection test** (per server): reaches the server, checks its key against the saved one, logs in and times three trivial commands. A hard stop on a changed key still applies. The copyable report has the address and each step's result; no key, password or command output.
+
+## Phone opens a terminal on the PC
+
+This is the PC link, not SSH: the rules are in kebos-shell `docs/security/threat-model.md` §3d and `docs/protocol/v1.md`. On the phone: the "+" button needs the PC's `terminalCreate` tier (off by default, per phone). Each press is one signed `session.create` (Face ID with a Secure Enclave key); the phone chooses nothing — the PC opens its default shell as the user, never an administrator one and never an SSH one. The phone can close only the terminals it opened. Typing into the new terminal is a separate signed window (a second Face ID), as for any other terminal.
