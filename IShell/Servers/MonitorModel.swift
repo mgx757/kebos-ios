@@ -22,6 +22,8 @@ struct MonitorSource {
     var processes: () async throws -> [ProcessRow]
     var ports: () async throws -> [ListeningPort]
     var journal: (_ unit: String?, _ priority: MonitorCommands.Priority) async throws -> String
+    var level: () -> ControlLevel
+    var perform: (ServerAction) async throws -> ActionResult
 
     @MainActor static func live(_ session: ServerSession) -> MonitorSource {
         MonitorSource(
@@ -30,7 +32,14 @@ struct MonitorSource {
             containers: { try await session.withClient { try await $0.containers() } },
             processes: { try await session.withClient { try await $0.processes() } },
             ports: { try await session.withClient { try await $0.listeningPorts() } },
-            journal: { unit, priority in try await session.withClient { try await $0.journal(unit: unit, priority: priority) } })
+            journal: { unit, priority in try await session.withClient { try await $0.journal(unit: unit, priority: priority) } },
+            level: { session.server.controlLevel },
+            perform: { action in
+                // `sudo -n` for anyone but root: it fails instead of asking for a password.
+                try await session.withClient {
+                    try await $0.perform(action, level: session.server.controlLevel, sudo: session.server.user != "root")
+                }
+            })
     }
 }
 
@@ -51,13 +60,73 @@ struct MonitorSource {
     var logUnit: String?
     var logPriority: MonitorCommands.Priority = .all
 
-    @ObservationIgnored private let source: MonitorSource
+    /// An action waiting for the person to confirm it.
+    var pending: ServerAction?
+    private(set) var working = false
+    private(set) var outcome: Outcome?
 
-    init(serverName: String, source: MonitorSource, pane: Pane = .overview) {
+    enum Outcome: Equatable {
+        case done(ServerAction)
+        case needsPassword, noSudo, notAllowed
+        /// The server refused; the first line of what it said.
+        case refused(String)
+        case failed
+    }
+
+    @ObservationIgnored private let source: MonitorSource
+    @ObservationIgnored private let authorizer: ActionAuthorizer
+    @ObservationIgnored private let record: (ServerAction, Bool) -> Void
+
+    init(serverName: String, source: MonitorSource, pane: Pane = .overview,
+         authorizer: ActionAuthorizer = FaceIDAuthorizer(), record: @escaping (ServerAction, Bool) -> Void = { _, _ in }) {
         self.serverName = serverName
         self.source = source
         self.pane = pane
+        self.authorizer = authorizer
+        self.record = record
     }
+
+    /// What the person may do here now.
+    var level: ControlLevel { source.level() }
+    var canAct: Bool { level >= .services }
+
+    /// Asks for confirmation; nothing runs until `confirm`.
+    func request(_ action: ServerAction) {
+        guard canAct, action.isValid else { outcome = .notAllowed; return }
+        outcome = nil
+        pending = action
+    }
+
+    /// After the confirmation dialog: Face ID, then the action, then a fresh look.
+    func confirm() async {
+        guard let action = pending else { return }
+        pending = nil
+        guard level >= action.level else { outcome = .notAllowed; return }
+        let reason = String(format: String(localized: "monitor.faceIDReason"), action.verb.label, action.target, serverName)
+        guard await authorizer.authorize(reason: reason) else { return }
+        working = true
+        defer { working = false }
+        do {
+            let result = try await source.perform(action)
+            record(action, result.ok)
+            if result.ok {
+                outcome = .done(action)
+            } else if result.needsPassword {
+                outcome = .needsPassword
+            } else if result.noSudo {
+                outcome = .noSudo
+            } else {
+                outcome = .refused(result.output.split(separator: "\n").first.map(String.init) ?? "")
+            }
+            await load(pane)
+        } catch ActionError.levelTooLow {
+            outcome = .notAllowed
+        } catch {
+            outcome = .failed
+        }
+    }
+
+    func dismissOutcome() { outcome = nil }
 
     /// Fetches what the pane shows. The old values stay on screen while the new ones come.
     func load(_ pane: Pane) async {
@@ -157,6 +226,41 @@ extension MonitorSource {
                     "2026-12-20T01:31:40+0000 web-1 systemd[1]: redis-server.service: Failed with result 'exit-code'.",
                     "2026-12-20T01:44:09+0000 web-1 kernel: warning: TCP: out of memory -- consider tuning tcp_mem",
                 ].joined(separator: "\n")
+            },
+            level: { ProcessInfo.processInfo.arguments.contains("-demoLevel2") ? .services : .watch },
+            perform: { _ in
+                try? await Task.sleep(for: .milliseconds(600))
+                return ActionResult(status: 0, output: "")
             })
+    }
+}
+
+extension ServiceVerb {
+    /// The verb alone ("Restart"), for buttons and the Face ID prompt.
+    var label: String {
+        switch self {
+        case .start: String(localized: "monitor.verb.start")
+        case .stop: String(localized: "monitor.verb.stop")
+        case .restart: String(localized: "monitor.verb.restart")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .start: "play.fill"
+        case .stop: "stop.fill"
+        case .restart: "arrow.clockwise"
+        }
+    }
+
+    /// "Restart nginx on web-1?"
+    func question(target: String, server: String) -> String {
+        let format: String
+        switch self {
+        case .start: format = String(localized: "monitor.confirm.start")
+        case .stop: format = String(localized: "monitor.confirm.stop")
+        case .restart: format = String(localized: "monitor.confirm.restart")
+        }
+        return String(format: format, target, server)
     }
 }

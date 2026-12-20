@@ -174,3 +174,43 @@ final class LiveMonitorTests: XCTestCase {
         await client.close()
     }
 }
+
+/// Actions on a real machine. This one has no systemd, so what is checked is the shape of a refusal,
+/// and above all that a level too low runs nothing.
+final class LiveActionTests: XCTestCase {
+    private func client() async throws -> SSHClient {
+        guard let text = ProcessInfo.processInfo.environment["KEBOS_SSHD"] else { throw XCTSkip("KEBOS_SSHD is not set") }
+        let parts = text.split(separator: ":", maxSplits: 4).map(String.init)
+        guard parts.count == 5, let port = Int(parts[1]) else { throw XCTSkip("KEBOS_SSHD is malformed") }
+        return try await SSHClient.connect(
+            host: parts[0], port: port, user: parts[2], credential: .password(parts[3]),
+            trust: HostTrust(pinned: nil), approval: FixedApproval(true))
+    }
+
+    func testLevelOneCannotRunAServiceAction() async throws {
+        let client = try await client()
+        do {
+            _ = try await client.perform(.service("cron.service", .restart), level: .watch, sudo: false)
+            XCTFail("ran")
+        } catch { XCTAssertEqual(error as? ActionError, .levelTooLow(needed: .services)) }
+        await client.close()
+    }
+
+    func testABadNameRunsNothing() async throws {
+        let client = try await client()
+        do {
+            _ = try await client.perform(.container("x; touch /tmp/kebos-action-ran", .stop), level: .services, sudo: false)
+            XCTFail("ran")
+        } catch { XCTAssertEqual(error as? ActionError, .invalid) }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: "/tmp/kebos-action-ran"))
+        await client.close()
+    }
+
+    func testARefusedActionComesBackWithItsReason() async throws {
+        let client = try await client()
+        let result = try await client.perform(.container("kebos-no-such-container", .restart), level: .services, sudo: false)
+        XCTAssertFalse(result.ok)
+        XCTAssertFalse(result.output.isEmpty)
+        await client.close()
+    }
+}

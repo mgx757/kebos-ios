@@ -36,3 +36,12 @@ Private keys (and sometimes passwords) of the user's servers live on the phone. 
 
 ## Not covered yet
 App Store export-compliance answer for an SSH client; Citadel or SFTP review; what iOS does to a connection in the background.
+
+## Phase D: what the app may change, and how
+
+- **Two levels per server**: *watch* (default) and *services*. Raising the level asks for Face ID; lowering does not. The level is checked twice: by the screen and again inside `SSHClient.perform`, which runs nothing below the level the action needs.
+- **Only three fixed verbs** (start, stop, restart) on a service or a container, each one command built by the library from a validated name. Names are checked before they get near a shell and are always single-quoted; a name that does not pass runs nothing.
+- **Every action asks for Face ID** (device passcode as the fallback, so a phone with a broken Face ID is still usable) and, for stop and restart, a confirmation naming the target and the server.
+- **sudo**: for any user but root the command is `sudo -n`, which fails instead of asking. The app never types, stores or asks for a sudo password. A server that wants one says so, and the screen explains the two ways out.
+- **The activity log** (`activity-log.json`, complete file protection) keeps server, target, verb, time and whether it worked. Never output, never anything typed, so nothing in it can be a secret.
+- **The terminal is still the whole account.** Levels only govern what the app does for the person; they are not a sandbox.

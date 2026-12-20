@@ -13,7 +13,8 @@ struct RootView: View {
             NavigationStack {
                 MonitorView(model: MonitorModel(
                     serverName: "web-1", source: .demo,
-                    pane: MonitorModel.Pane(rawValue: UserDefaults.standard.string(forKey: "demoPane") ?? "") ?? .overview))
+                    pane: MonitorModel.Pane(rawValue: UserDefaults.standard.string(forKey: "demoPane") ?? "") ?? .overview,
+                    authorizer: AlwaysAuthorizer()))
             }
         } else if model.isDemo, ProcessInfo.processInfo.arguments.contains("-demo-terminal"),
                   let session = model.dashboard.sessions.first {

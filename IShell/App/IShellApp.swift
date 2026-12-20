@@ -4,6 +4,7 @@ import SwiftUI
 struct IShellApp: App {
     @State private var model = AppModel()
     @State private var servers = ServerStore()
+    @State private var activity = ActivityLog()
     @Environment(\.scenePhase) private var phase
 
     init() { Face.registerFonts() }
@@ -13,6 +14,7 @@ struct IShellApp: App {
             RootView()
                 .environment(model)
                 .environment(servers)
+                .environment(activity)
                 .tint(Ink.amber)
                 .onChange(of: phase, initial: true) { _, phase in
                     // iOS ends a connection a few seconds after the app leaves
