@@ -26,8 +26,14 @@ jobs:
       - run: python3 scripts/check-strings.py
       - run: brew install xcodegen
       - run: xcodegen generate
+      # Like Xcode Cloud: the pins come from ci_scripts/Package.resolved and nothing
+      # may be resolved. This fails when that file is out of date.
+      - run: |
+          mkdir -p IShell.xcodeproj/project.xcworkspace/xcshareddata/swiftpm
+          cp ci_scripts/Package.resolved IShell.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
       - run: >
           xcodebuild build -project IShell.xcodeproj -scheme IShell -skipPackagePluginValidation
+          -disableAutomaticPackageResolution
           -destination 'generic/platform=iOS Simulator'
           CODE_SIGNING_ALLOWED=NO
       # An .ipa with no signature, for installing on your own iPhone with
