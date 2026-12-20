@@ -9,7 +9,7 @@ settings:
     SWIFT_VERSION: "5.9"
     DEVELOPMENT_TEAM: BM492RWXB9
     TARGETED_DEVICE_FAMILY: "1"
-    MARKETING_VERSION: "1.1.10"
+    MARKETING_VERSION: "1.1.12"
     CURRENT_PROJECT_VERSION: "1"
     GENERATE_INFOPLIST_FILE: YES
     INFOPLIST_KEY_UILaunchScreen_Generation: YES
@@ -24,6 +24,8 @@ settings:
 packages:
   IShellCore:
     path: Packages/IShellCore
+  IShellSSH:
+    path: Packages/IShellSSH
   SwiftTerm:
     url: https://github.com/migueldeicaza/SwiftTerm
     exactVersion: 1.21.0
@@ -34,6 +36,7 @@ targets:
     sources: [IShell]
     dependencies:
       - package: IShellCore
+      - package: IShellSSH
       - package: SwiftTerm
     settings:
       base:

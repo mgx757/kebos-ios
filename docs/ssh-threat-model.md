@@ -1,0 +1,38 @@
+# Servers over SSH: threat model
+
+Status: design, written before any app code (Phase A). The phone is a full SSH client here; unlike the PC link it has no guest tiers, so the controls below are the only brakes.
+
+## What is at stake
+Private keys (and sometimes passwords) of the user's servers live on the phone. A server session can run anything the account can.
+
+## Rules
+1. **Keys.**
+   - Preferred: a P-256 key made inside the Secure Enclave, `.biometryCurrentSet`; it never leaves the chip and every login asks Face ID. The public key is shown to install on the server.
+   - Imported Ed25519 key: stored in the Keychain, this device only (`ThisDeviceOnly`), no iCloud, protected by biometrics.
+   - Passwords: allowed, flagged "not recommended", Keychain only, never in logs or exports.
+2. **Host keys.** First connection shows the SHA256 fingerprint for the user to confirm and stores it (trust on first use). A different key later is a hard stop with a clear warning; no "continue anyway" in one tap. Pinned per server, per algorithm.
+3. **Per-server control level**, set on the phone, default 1:
+   1. monitor only (read-only commands from a fixed list);
+   2. services (start, stop, restart for systemd and Docker);
+   3. full (sudo, files, firewall).
+   Raising the level needs Face ID. Each action at level 2 or 3 needs a fresh Face ID, and a destructive one names the server and the action in the confirmation.
+4. **Monitoring commands are fixed**, not built from user text, and never use `sudo`. Anything with variable input is quoted by a single function with tests.
+5. **No sudo password stored** by default. If the user chooses to, it is a separate Keychain item with its own Face ID.
+6. **Nothing secret in logs, history or exports.** Typed command history is off by default; the activity log keeps server, action and time, never arguments that may hold secrets. Diagnostics reports strip hosts to the user's chosen alias.
+7. **Screen and clipboard.** The app switcher snapshot is blanked; pasteboard use is explicit; optional app lock.
+8. **Lost phone.** Hardware keys die with the device; the doc tells the user to remove the public key from servers. An "authorized keys" note shows which key was installed where.
+9. **Unreachable or hostile servers.** Connect timeout, a size cap on every command's output, an idle timeout, no agent forwarding, no port forwarding from the server side.
+10. **Unsupported servers** (RSA-only, ChaCha-only) get a plain message, never a silent failure.
+11. **Persistence.** iOS suspends the app, so long sessions run inside `tmux` on the server when present; the app says when it is not.
+
+## Decided while building phase B
+- **A terminal is the whole account.** The control levels govern what the app does by itself (services, Docker, files in later phases); they cannot limit what the person types in a shell. So a terminal needs the same Face ID as a login, and the server page says so.
+- **Where secrets live.** The Secure Enclave key's blob and a simulator key sit in the Keychain without Face ID of their own (the blob works only inside this chip, a simulator key is a test aid); an imported key and a password sit behind `.biometryCurrentSet`, `ThisDeviceOnly`. The list of servers (`server-list.json`, complete file protection) holds names, addresses, the public key line and the pinned host key, nothing secret.
+- **Host key change** has no one-tap way on. The server page shows both keys and a separate "forget the saved key" with a confirmation.
+- **Not done yet:** control levels are stored (`level`, default 1) but nothing enforces them until phase D; keepalive and idle timeout; tmux.
+
+## Tests to write with the code (names to keep stable)
+`a_changed_host_key_is_a_hard_stop`, `a_refused_login_is_reported_not_retried`, `monitoring_commands_never_use_sudo`, `user_text_is_quoted_in_every_command`, `level_one_cannot_run_a_service_action`, `an_action_needs_a_fresh_face_id`, `secrets_never_reach_the_activity_log`.
+
+## Not covered yet
+App Store export-compliance answer for an SSH client; Citadel or SFTP review; what iOS does to a connection in the background.
