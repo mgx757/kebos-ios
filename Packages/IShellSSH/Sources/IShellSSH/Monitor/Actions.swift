@@ -57,6 +57,7 @@ public enum ServerAction: Equatable, Sendable, Hashable {
 public struct ActionResult: Equatable, Sendable {
     public var status: Int?
     public var output: String
+    public init(status: Int?, output: String) { self.status = status; self.output = output }
     public var ok: Bool { status == 0 }
     /// `sudo -n` refused because it needs a password.
     public var needsPassword: Bool { output.contains("a password is required") || output.contains("a terminal is required") }
