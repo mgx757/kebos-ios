@@ -2,9 +2,8 @@ import Foundation
 import IShellCore
 import Security
 
-/// The PC this phone is paired with, kept in the Keychain of this phone only.
-/// There is one: pairing again replaces it.
-struct PairedPC: Codable, Equatable {
+/// A PC this phone is paired with. Kept in the Keychain of this phone only.
+struct PairedPC: Codable, Equatable, PairedRecord {
     var deviceId: String
     var name: String
     var host: String
@@ -15,33 +14,52 @@ struct PairedPC: Codable, Equatable {
     var keyKind: KeyKind
     /// What `DeviceKeys.load` needs: the Secure Enclave blob, or the software key.
     var keyBlob: Data
+
+    /// The PC itself, by its certificate: pairing with it again replaces this record.
+    var pcID: String { certSha256.map { String(format: "%02x", $0) }.joined() }
 }
 
+/// Every PC this phone is paired with, and the one in use.
 enum PairedStore {
     private static let service = "com.mgx757.IShell.pairing"
-    private static let account = "paired-pc"
+    private static let account = "paired-pcs"
+    /// Before 1.1.20 the phone held one PC, under this name.
+    private static let legacyAccount = "paired-pc"
 
-    private static var query: [String: Any] {
+    private static func query(_ account: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
          kSecAttrService as String: service,
          kSecAttrAccount as String: account]
     }
 
-    static func load() -> PairedPC? {
-        var request = query
+    private static func read(_ account: String) -> Data? {
+        var request = query(account)
         request[kSecReturnData as String] = true
         request[kSecMatchLimit as String] = kSecMatchLimitOne
         var out: CFTypeRef?
-        guard SecItemCopyMatching(request as CFDictionary, &out) == errSecSuccess,
-              let data = out as? Data
-        else { return nil }
-        return try? JSONDecoder().decode(PairedPC.self, from: data)
+        guard SecItemCopyMatching(request as CFDictionary, &out) == errSecSuccess else { return nil }
+        return out as? Data
     }
 
-    static func save(_ paired: PairedPC) throws {
-        let data = try JSONEncoder().encode(paired)
-        SecItemDelete(query as CFDictionary)
-        var item = query
+    static func load() -> PairedBook<PairedPC> {
+        if let data = read(account), let book = try? JSONDecoder().decode(PairedBook<PairedPC>.self, from: data) {
+            return book
+        }
+        // The one PC of an earlier version becomes the first of the book.
+        if let data = read(legacyAccount), let old = try? JSONDecoder().decode(PairedPC.self, from: data) {
+            var book = PairedBook<PairedPC>()
+            book.add(old)
+            if (try? save(book)) != nil { SecItemDelete(query(legacyAccount) as CFDictionary) }
+            return book
+        }
+        return PairedBook()
+    }
+
+    static func save(_ book: PairedBook<PairedPC>) throws {
+        guard !book.isEmpty else { forget(); return }
+        let data = try JSONEncoder().encode(book)
+        SecItemDelete(query(account) as CFDictionary)
+        var item = query(account)
         item[kSecValueData as String] = data
         item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         let status = SecItemAdd(item as CFDictionary, nil)
@@ -49,6 +67,7 @@ enum PairedStore {
     }
 
     static func forget() {
-        SecItemDelete(query as CFDictionary)
+        SecItemDelete(query(account) as CFDictionary)
+        SecItemDelete(query(legacyAccount) as CFDictionary)
     }
 }

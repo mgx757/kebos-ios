@@ -31,6 +31,7 @@ struct MainTabs: View {
                 .tag(Tab.settings)
         }
         .tint(Ink.amber)
+        .sheet(isPresented: Binding(get: { model.addingPC }, set: { model.addingPC = $0 })) { PairView() }
         .toolbarBackground(Ink.chrome, for: .tabBar)
         .toolbarBackground(.visible, for: .tabBar)
     }

@@ -5,12 +5,50 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(AppLock.self) private var lock
     @State private var confirmForget = false
+    @State private var forgetTarget: PairedPC?
     @State private var lockFailed = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
+                    if !model.book.isEmpty {
+                        Card(title: "settings.computers", trailing: String(model.book.records.count)) {
+                            ForEach(Array(model.book.records.enumerated()), id: \.element.pcID) { index, pc in
+                                Button { model.switchTo(pc.pcID) } label: {
+                                    Row(first: index == 0) {
+                                        Image(systemName: pc.pcID == model.paired?.pcID ? "checkmark.circle.fill" : "circle")
+                                            .foregroundStyle(pc.pcID == model.paired?.pcID ? Ink.amber : Ink.text4)
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(pc.name).foregroundStyle(Ink.text).lineLimit(1)
+                                            Text("\(pc.host):\(pc.port)").font(Face.mono(11)).foregroundStyle(Ink.text3)
+                                                .environment(\.layoutDirection, .leftToRight)
+                                        }
+                                    } trailing: {
+                                        if pc.pcID == model.paired?.pcID { StatusPill(link: model.link) }
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityAddTraits(pc.pcID == model.paired?.pcID ? .isSelected : [])
+                                .contextMenu {
+                                    Button("settings.forgetThis", role: .destructive) { forgetTarget = pc }
+                                }
+                            }
+                            Button { model.addingPC = true } label: {
+                                Label("settings.addComputer", systemImage: "plus")
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .buttonStyle(.plain).foregroundStyle(Ink.amber).padding(14)
+                        }
+                    } else {
+                        Card(title: "settings.computers") {
+                            Button { model.addingPC = true } label: {
+                                Label("settings.addComputer", systemImage: "plus")
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .buttonStyle(.plain).foregroundStyle(Ink.amber).padding(14)
+                        }
+                    }
                     if let pc = model.paired {
                         Card(title: "settings.computer") {
                             Line(first: true, label: "settings.name", value: pc.name)
@@ -35,8 +73,10 @@ struct SettingsView: View {
                         Line(first: true, label: "settings.version", value: version, mono: true)
                     }
                     VStack(spacing: 8) {
-                        Button("dashboard.forget") { confirmForget = true }
-                            .buttonStyle(AmberButton(quiet: true))
+                        if model.paired != nil {
+                            Button("dashboard.forget") { confirmForget = true }
+                                .buttonStyle(AmberButton(quiet: true))
+                        }
                         Text("dashboard.forgetNote").font(Face.text(12, relativeTo: .caption))
                             .foregroundStyle(Ink.text3).multilineTextAlignment(.center)
                     }
@@ -51,6 +91,15 @@ struct SettingsView: View {
             .toolbarBackground(.visible, for: .navigationBar)
             .confirmationDialog("dashboard.forgetConfirm", isPresented: $confirmForget, titleVisibility: .visible) {
                 Button("dashboard.forget", role: .destructive) { model.forget() }
+            }
+            .confirmationDialog(
+                "dashboard.forgetConfirm",
+                isPresented: Binding(get: { forgetTarget != nil }, set: { if !$0 { forgetTarget = nil } }),
+                titleVisibility: .visible, presenting: forgetTarget
+            ) { pc in
+                Button("dashboard.forget", role: .destructive) { model.forget(pc.pcID) }
+            } message: { pc in
+                Text(verbatim: pc.name)
             }
         }
     }

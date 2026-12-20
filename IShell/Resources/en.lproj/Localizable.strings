@@ -303,3 +303,8 @@
 "terminals.createBusy" = "This phone already has three terminals open on the PC. Close one first.";
 "terminals.createLimit" = "Too many terminals were opened in the last hour. Try again later.";
 "terminals.createFailed" = "The PC did not answer. Check the connection and try again.";
+
+"settings.computers" = "Computers";
+"settings.addComputer" = "Add a computer";
+"settings.forgetThis" = "Forget this computer";
+"pair.cancel" = "Cancel";
