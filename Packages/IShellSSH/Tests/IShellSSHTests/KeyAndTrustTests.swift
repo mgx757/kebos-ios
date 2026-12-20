@@ -99,3 +99,54 @@ final class TrustTests: XCTestCase {
         XCTAssertEqual(Fingerprint.of(blob: Data("abc".utf8)), "SHA256:ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0")
     }
 }
+
+final class QuickCommandTests: XCTestCase {
+    func testAPlainCommandIsValidAndTypedWithReturn() {
+        let command = QuickCommand(name: "Disk", command: "  df -h \n")
+        XCTAssertTrue(command.isValid)
+        XCTAssertEqual(String(decoding: command.terminalBytes, as: UTF8.self), "df -h\r")
+    }
+
+    func testWithoutReturnTheCommandWaitsForThePerson() {
+        let command = QuickCommand(name: "Edit", command: "vim ", pressReturn: false)
+        XCTAssertEqual(String(decoding: command.terminalBytes, as: UTF8.self), "vim")
+    }
+
+    func testSeveralLinesAreTypedOneByOne() {
+        let command = QuickCommand(name: "Two", command: "cd /var/log\r\nls\n\ntail syslog")
+        XCTAssertEqual(String(decoding: command.terminalBytes, as: UTF8.self), "cd /var/log\rls\r\rtail syslog\r")
+    }
+
+    func testControlCharactersAreRefused() {
+        XCTAssertFalse(QuickCommand(name: "x", command: "ls\u{1B}[2J").isValid)
+        XCTAssertFalse(QuickCommand(name: "x", command: "ls\u{7F}").isValid)
+        XCTAssertFalse(QuickCommand(name: "x", command: "a\u{0}b").isValid)
+        XCTAssertTrue(QuickCommand(name: "x", command: "echo\ta").isValid)
+    }
+
+    func testAnEmptyNameOrCommandIsRefused() {
+        XCTAssertFalse(QuickCommand(name: "  ", command: "ls").isValid)
+        XCTAssertFalse(QuickCommand(name: "x", command: " \n ").isValid)
+    }
+
+    func testACommandForOneServerDoesNotShowOnAnother() {
+        let one = UUID(), other = UUID()
+        XCTAssertTrue(QuickCommand(name: "a", command: "ls", serverId: one).applies(to: one))
+        XCTAssertFalse(QuickCommand(name: "a", command: "ls", serverId: one).applies(to: other))
+        XCTAssertTrue(QuickCommand(name: "a", command: "ls").applies(to: other))
+    }
+
+    func testTheStartersAreAllValidAndReadOnly() {
+        for starter in QuickCommand.starters {
+            XCTAssertTrue(QuickCommand(name: starter.name, command: starter.command).isValid, starter.name)
+            XCTAssertFalse(starter.command.contains(">"), starter.name)
+            XCTAssertFalse(starter.command.contains("sudo"), starter.name)
+        }
+    }
+
+    func testItSurvivesTheFile() throws {
+        let command = QuickCommand(name: "a", command: "ls", serverId: UUID(), pressReturn: false)
+        let back = try JSONDecoder().decode(QuickCommand.self, from: JSONEncoder().encode(command))
+        XCTAssertEqual(back, command)
+    }
+}
