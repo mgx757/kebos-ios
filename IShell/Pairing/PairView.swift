@@ -91,6 +91,17 @@ struct PairView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(Ink.chrome, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
+            .toolbar {
+                // Adding a PC over the app: the way back.
+                if model.addingPC {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("pair.cancel") {
+                            model.dismissPairingError()
+                            model.addingPC = false
+                        }
+                    }
+                }
+            }
             .sheet(isPresented: $scanning) {
                 ScannerView { text in
                     scanning = false

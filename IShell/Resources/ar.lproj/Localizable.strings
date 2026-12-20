@@ -303,3 +303,8 @@
 "terminals.createBusy" = "لهذا الهاتف ثلاث طرفيات مفتوحة على الحاسوب. أغلق إحداها أولًا.";
 "terminals.createLimit" = "فُتحت طرفيات كثيرة خلال الساعة الأخيرة. حاول لاحقًا.";
 "terminals.createFailed" = "لم يرد الحاسوب. تحقق من الاتصال وأعد المحاولة.";
+
+"settings.computers" = "الحواسيب";
+"settings.addComputer" = "إضافة حاسوب";
+"settings.forgetThis" = "نسيان هذا الحاسوب";
+"pair.cancel" = "إلغاء";

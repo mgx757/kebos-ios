@@ -25,7 +25,11 @@ final class AppModel {
         case failed(key: String)
     }
 
-    private(set) var paired: PairedPC?
+    /// Every PC this phone is paired with; `paired` is the one in use.
+    private(set) var book = PairedBook<PairedPC>()
+    var paired: PairedPC? { book.selected }
+    /// The pairing screen over the app, to add another PC.
+    var addingPC = false
     private(set) var link = Link.offline
     private(set) var tiers: [Tier] = []
     private(set) var dashboard = Dashboard()
@@ -68,15 +72,18 @@ final class AppModel {
         isDemo = arguments.contains("-demo") || arguments.contains("-demo-pair")
         if isDemo {
             if arguments.contains("-demo") {
-                paired = PairedPC(
+                book.add(PairedPC(
+                    deviceId: String(repeating: "cd", count: 16), name: "LAPTOP", host: "laptop.local",
+                    addresses: [], port: 47821, certSha256: Data(repeating: 1, count: 32), keyKind: .software, keyBlob: Data()))
+                book.add(PairedPC(
                     deviceId: String(repeating: "ab", count: 16), name: "WORKSTATION", host: "workstation.local",
-                    addresses: [], port: 47821, certSha256: Data(count: 32), keyKind: .software, keyBlob: Data())
+                    addresses: [], port: 47821, certSha256: Data(count: 32), keyKind: .software, keyBlob: Data()))
                 link = .online
                 tiers = [.read, .terminal, .terminalWrite, .terminalCreate]
                 dashboard = Demo.dashboard()
             }
         } else {
-            paired = PairedStore.load()
+            book = PairedStore.load()
         }
     }
 
@@ -118,8 +125,16 @@ final class AppModel {
                     let record = PairedPC(
                         deviceId: id, name: invite.host, host: invite.host, addresses: invite.addresses,
                         port: invite.port, certSha256: invite.certSha256, keyKind: made.kind, keyBlob: made.blob)
-                    try PairedStore.save(record)
-                    paired = record
+                    var next = book
+                    next.add(record)
+                    try PairedStore.save(next)
+                    // Another PC was added while one was in use: that connection is done.
+                    let old = loop
+                    stop()
+                    await old?.value
+                    resetForOtherPC()
+                    book = next
+                    addingPC = false
                     pairing = .idle
                     start()
                     return
@@ -145,13 +160,65 @@ final class AppModel {
         if case .failed = pairing { pairing = .idle }
     }
 
-    /// Forgets this PC. The PC keeps listing the phone until it is removed there.
+    /// Forgets the PC in use. The PC keeps listing the phone until it is removed there.
     func forget() {
+        if let paired { forget(paired.pcID) }
+    }
+
+    /// Forgets one PC. When it was the one in use, the next one takes over.
+    func forget(_ id: String) {
+        let wasInUse = paired?.pcID == id
+        var next = book
+        next.remove(id)
+        if !isDemo { try? PairedStore.save(next) }
+        guard wasInUse else { book = next; return }
+        let old = loop
         stop()
-        if !isDemo { PairedStore.forget() }
-        paired = nil
+        Task { [weak self] in
+            await old?.value
+            guard let self else { return }
+            self.resetForOtherPC()
+            self.book = next
+            if self.paired != nil { self.start() }
+        }
+    }
+
+    /// Switches to another paired PC: the connection to this one ends and the other starts.
+    func switchTo(_ id: String) {
+        guard id != paired?.pcID else { return }
+        var next = book
+        guard next.select(id) else { return }
+        if !isDemo { try? PairedStore.save(next) }
+        let old = loop
+        stop()
+        Task { [weak self] in
+            await old?.value
+            guard let self else { return }
+            self.resetForOtherPC()
+            self.book = next
+            if self.isDemo {
+                self.tiers = [.read, .terminal, .terminalWrite, .terminalCreate]
+                self.dashboard = Demo.dashboard()
+                self.link = .online
+            } else {
+                self.start()
+            }
+        }
+    }
+
+    /// What belongs to one PC's connection: nothing of it may show for the next.
+    private func resetForOtherPC() {
         dashboard = Dashboard()
+        tiers = []
         link = .offline
+        watch = TerminalWatch()
+        typing.closeAll()
+        outbox = [:]
+        sinks = [:]
+        createdHere = []
+        justCreated = nil
+        pendingCreate = nil
+        creation = .idle
     }
 
     // MARK: Terminals
