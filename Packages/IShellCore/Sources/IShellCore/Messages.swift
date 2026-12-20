@@ -280,6 +280,10 @@ public struct InputOpen: Codable, Equatable, Sendable {
 public struct InputWindow: Codable, Equatable, Sendable {
     public var sessionId: String
     public var seconds: UInt32
+    public init(sessionId: String, seconds: UInt32) {
+        self.sessionId = sessionId
+        self.seconds = seconds
+    }
 }
 
 public struct InputWrite: Codable, Equatable, Sendable {

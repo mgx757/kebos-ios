@@ -32,10 +32,16 @@ final class AppModel {
     private(set) var pairing = Pairing.idle
     /// The PC's sessions this phone is watching (needs the `terminal` tier).
     private(set) var watch = TerminalWatch()
+    /// The write windows the PC opened (needs the `terminalWrite` tier).
+    private(set) var typing = TypingWindows()
 
     @ObservationIgnored private var client: Client?
     @ObservationIgnored private var sinks: [String: @MainActor (Data) -> Void] = [:]
     @ObservationIgnored private var ackTask: Task<Void, Never>?
+    @ObservationIgnored private var outbox: [String: InputBuffer] = [:]
+    @ObservationIgnored private var flushTask: Task<Void, Never>?
+    @ObservationIgnored private var sizeTask: Task<Void, Never>?
+    @ObservationIgnored private var sizes: [String: (cols: Int, rows: Int)] = [:]
 
     private var loop: Task<Void, Never>?
 
@@ -52,7 +58,7 @@ final class AppModel {
                     deviceId: String(repeating: "ab", count: 16), name: "WORKSTATION", host: "workstation.local",
                     addresses: [], port: 47821, certSha256: Data(count: 32), keyKind: .software, keyBlob: Data())
                 link = .online
-                tiers = [.read, .terminal]
+                tiers = [.read, .terminal, .terminalWrite]
                 dashboard = Demo.dashboard()
             }
         } else {
@@ -154,8 +160,107 @@ final class AppModel {
 
     func closeTerminal(_ session: String) {
         sinks[session] = nil
+        typing.close(session)
+        outbox[session] = nil
         guard let detach = watch.close(session) else { return }
         Task { _ = try? await client?.send(detach) }
+    }
+
+    // MARK: Typing
+
+    var canTypeTerminals: Bool { tiers.contains(.terminalWrite) }
+
+    /// Asks the PC for a five-minute window to type into `session`. The key
+    /// signs it, which for a Secure Enclave key asks for Face ID. Nothing is
+    /// sent to the PC as typing until the PC says the window is open.
+    func startTyping(_ session: String) {
+        guard canTypeTerminals, link == .online, watch.status(of: session) == .watching || isDemo else { return }
+        typing.begin(session)
+        if isDemo {
+            typing.granted(InputWindow(sessionId: session, seconds: 300))
+            return
+        }
+        Task { [weak self] in
+            guard let self, let client = self.client, let paired = self.paired else { return }
+            do {
+                let key = try DeviceKeys.load(kind: paired.keyKind, blob: paired.keyBlob)
+                let id = try await client.openInput(session: session, key: key)
+                self.typing.sent(open: session, id: id)
+            } catch {
+                // Face ID was cancelled, or the connection went.
+                self.typing.close(session)
+                return
+            }
+            // An answer that never comes is not waited for forever.
+            try? await Task.sleep(for: .seconds(15))
+            if case .opening? = self.typing.state(of: session) { self.typing.close(session) }
+        }
+    }
+
+    /// Stops typing now. The PC ends its window when the session is attached
+    /// again, so the phone does that rather than leave the window open.
+    func stopTyping(_ session: String) {
+        typing.close(session)
+        outbox[session] = nil
+        guard !isDemo, let attach = watch.reattach(session) else { return }
+        Task { await send([attach]) }
+    }
+
+    /// Keys pressed for `session`. Dropped unless a window is open.
+    func type(_ bytes: [UInt8], into session: String) {
+        guard typing.isOpen(session), !isDemo else { return }
+        outbox[session, default: InputBuffer()].append(Data(bytes))
+        guard flushTask == nil else { return }
+        // Keys that come close together go as one message: the PC takes 20 a second.
+        flushTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(100))
+            guard let self else { return }
+            self.flushTask = nil
+            await self.flush()
+        }
+    }
+
+    private func flush() async {
+        let pending = outbox
+        outbox = [:]
+        for (session, var buffer) in pending where typing.isOpen(session) {
+            for piece in buffer.drain() {
+                _ = try? await client?.send(.inputWrite(InputWrite(sessionId: session, data: piece)))
+            }
+        }
+    }
+
+    /// The terminal's size in characters changed. Sent to the PC only while a
+    /// window is open, and then only once the size has settled; the PC's own
+    /// terminal takes this size too, as a session has just one.
+    func terminalSized(_ session: String, cols: Int, rows: Int) {
+        sizes[session] = (cols, rows)
+        guard typing.isOpen(session), !isDemo else { return }
+        sendSize(session)
+    }
+
+    private func sendSize(_ session: String) {
+        guard let size = sizes[session] else { return }
+        sizeTask?.cancel()
+        sizeTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled, let self, self.typing.isOpen(session) else { return }
+            let resize = Resize(
+                sessionId: session, cols: UInt16(clamping: min(max(size.cols, 2), 1000)),
+                rows: UInt16(clamping: min(max(size.rows, 1), 500)))
+            _ = try? await self.client?.send(.resize(resize))
+        }
+    }
+
+    private func windowOpened(_ window: InputWindow) {
+        typing.granted(window)
+        sendSize(window.sessionId)
+        let session = window.sessionId
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Double(window.seconds) + 0.3))
+            guard let self, !self.typing.isOpen(session) else { return }
+            self.typing.close(session)
+        }
     }
 
     /// Sends messages, remembering the id of each attach so an `error` can be matched to it.
@@ -187,8 +292,15 @@ final class AppModel {
             }
         case let .detach(detach):
             watch.detached(detach.sessionId)
+            typing.close(detach.sessionId)
+        case let .inputWindow(window):
+            windowOpened(window)
         case let .error(error):
-            if !watch.failed(id: envelope.id, code: error.code) { dashboard.apply(envelope.body) }
+            if typing.failed(id: envelope.id, code: error.code) { return }
+            if watch.failed(id: envelope.id, code: error.code) { return }
+            // Typing that the PC refuses means the window is gone, whichever message it was.
+            if error.code == .permissionDenied { typing.closeAll() }
+            dashboard.apply(envelope.body)
         default:
             dashboard.apply(envelope.body)
         }
@@ -237,6 +349,9 @@ final class AppModel {
                 let client = Client(transport: transport, appVersion: Self.version)
                 tiers = try await client.signIn(deviceId: paired.deviceId, certSha256: paired.certSha256, key: key)
                 dashboard = Dashboard()
+                // A write window belongs to one connection.
+                typing.closeAll()
+                outbox = [:]
                 self.client = client
                 link = .online
                 online = true
@@ -251,6 +366,8 @@ final class AppModel {
                 defer {
                     keepAlive.cancel()
                     self.client = nil
+                    self.typing.closeAll()
+                    self.outbox = [:]
                 }
                 while true {
                     handle(try await client.receive())

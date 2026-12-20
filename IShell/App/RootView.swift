@@ -10,6 +10,10 @@ struct RootView: View {
         } else if model.isDemo, ProcessInfo.processInfo.arguments.contains("-demo-terminal"),
                   let session = model.dashboard.sessions.first {
             NavigationStack { TerminalScreen(session: session) }
+                .task {
+                    // For screenshots: the state with a write window open.
+                    if ProcessInfo.processInfo.arguments.contains("-demo-typing") { model.startTyping(session.id) }
+                }
         } else {
             MainTabs()
         }

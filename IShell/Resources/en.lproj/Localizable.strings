@@ -40,6 +40,22 @@
 "terminal.denied" = "This phone may not watch terminals. Turn it on in OLUZA Shell: Settings, Phone.";
 "terminal.gone" = "This session is no longer there.";
 "terminal.refused" = "The computer did not accept this. Try again in a moment.";
+"terminal.type" = "Type in this terminal";
+"terminal.stopTyping" = "Stop typing";
+"terminal.typeDenied" = "This phone may not type. Turn it on in OLUZA Shell: Settings, Phone.";
+"terminal.typeFailed" = "The computer did not allow typing. Try again.";
+"terminal.key.escape" = "Escape";
+"terminal.key.tab" = "Tab";
+"terminal.key.control" = "Control";
+"terminal.key.interrupt" = "Interrupt, Control C";
+"terminal.key.up" = "Up arrow";
+"terminal.key.down" = "Down arrow";
+"terminal.key.left" = "Left arrow";
+"terminal.key.right" = "Right arrow";
+"terminal.key.slash" = "Slash";
+"terminal.key.dash" = "Dash";
+"terminal.key.pipe" = "Pipe";
+"terminal.key.tilde" = "Tilde";
 
 "tab.overview" = "Overview";
 "tab.terminals" = "Terminals";

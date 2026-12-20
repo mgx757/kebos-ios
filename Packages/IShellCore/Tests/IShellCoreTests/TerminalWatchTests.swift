@@ -63,4 +63,15 @@ final class TerminalWatchTests: XCTestCase {
         XCTAssertTrue(watch.failed(id: 12, code: .permissionDenied))
         XCTAssertEqual(watch.status(of: "s2"), .refused(.permissionDenied))
     }
+
+    func testReattachingContinuesAfterWhatWasShown() {
+        var watch = TerminalWatch()
+        XCTAssertNil(watch.reattach("s1"), "nothing is watched yet")
+        _ = watch.open("s1")
+        XCTAssertEqual(watch.reattach("s1"), .outputAttach(OutputAttach(sessionId: "s1", fromSeq: nil)))
+        _ = watch.receive(Output(sessionId: "s1", seq: 9, data: Data("x".utf8)))
+        XCTAssertEqual(watch.reattach("s1"), .outputAttach(OutputAttach(sessionId: "s1", fromSeq: 9)))
+        watch.detached("s1")
+        XCTAssertNil(watch.reattach("s1"), "an ended session is not attached again")
+    }
 }

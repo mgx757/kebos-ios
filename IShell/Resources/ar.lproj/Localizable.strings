@@ -40,6 +40,22 @@
 "terminal.denied" = "هذا الهاتف غير مسموح له بمشاهدة الطرفيات. فعّله في OLUZA Shell: الإعدادات ثم الهاتف.";
 "terminal.gone" = "هذه الجلسة لم تعد موجودة.";
 "terminal.refused" = "لم يقبل الحاسوب هذا الطلب. حاول بعد قليل.";
+"terminal.type" = "الكتابة في هذه الطرفية";
+"terminal.stopTyping" = "إيقاف الكتابة";
+"terminal.typeDenied" = "لا يُسمح لهذا الهاتف بالكتابة. فعّله في OLUZA Shell: الإعدادات ثم الهاتف.";
+"terminal.typeFailed" = "لم يسمح الحاسوب بالكتابة. حاول مرة أخرى.";
+"terminal.key.escape" = "هروب";
+"terminal.key.tab" = "Tab";
+"terminal.key.control" = "تحكم";
+"terminal.key.interrupt" = "مقاطعة، تحكم C";
+"terminal.key.up" = "سهم لأعلى";
+"terminal.key.down" = "سهم لأسفل";
+"terminal.key.left" = "سهم لليسار";
+"terminal.key.right" = "سهم لليمين";
+"terminal.key.slash" = "شرطة مائلة";
+"terminal.key.dash" = "شرطة";
+"terminal.key.pipe" = "خط عمودي";
+"terminal.key.tilde" = "تيلدا";
 
 "tab.overview" = "نظرة عامة";
 "tab.terminals" = "الطرفيات";

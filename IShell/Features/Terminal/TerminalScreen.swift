@@ -3,7 +3,8 @@ import SwiftTerm
 import SwiftUI
 import UIKit
 
-/// One session of the PC, shown live and read-only.
+/// One session of the PC, shown live. Read-only until a signed write window
+/// is open (see the typing button and `AppModel.startTyping`).
 struct TerminalScreen: View {
     let session: SessionInfo
     @Environment(AppModel.self) private var model
@@ -11,7 +12,7 @@ struct TerminalScreen: View {
     var body: some View {
         ZStack(alignment: .top) {
             Ink.well.ignoresSafeArea()
-            TerminalHost(sessionId: session.id, model: model)
+            TerminalHost(sessionId: session.id, model: model, typing: typingOpen)
                 .padding(.horizontal, 10)
                 .padding(.top, 6)
             if let note = notice {
@@ -28,10 +29,35 @@ struct TerminalScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(Ink.chrome, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { typingButton } }
+    }
+
+    private var typingOpen: Bool { model.typing.isOpen(session.id) }
+
+    /// Typing needs a fresh Face ID for each session and lasts five minutes.
+    @ViewBuilder private var typingButton: some View {
+        if model.canTypeTerminals, model.link == .online,
+           model.watch.status(of: session.id) == .watching || model.isDemo {
+            switch model.typing.state(of: session.id) {
+            case .opening:
+                ProgressView()
+            case .open:
+                Button { model.stopTyping(session.id) } label: {
+                    Image(systemName: "keyboard.fill").foregroundStyle(Ink.amber)
+                }
+                .accessibilityLabel("terminal.stopTyping")
+            default:
+                Button { model.startTyping(session.id) } label: { Image(systemName: "keyboard") }
+                    .accessibilityLabel("terminal.type")
+            }
+        }
     }
 
     private var notice: LocalizedStringKey? {
         if model.link != .online { return "terminal.offline" }
+        if case let .refused(code) = model.typing.state(of: session.id) {
+            return code == .permissionDenied ? "terminal.typeDenied" : "terminal.typeFailed"
+        }
         switch model.watch.status(of: session.id) {
         case .ended: return "terminal.ended"
         case .refused(.permissionDenied): return "terminal.denied"
@@ -42,9 +68,10 @@ struct TerminalScreen: View {
     }
 }
 
-/// A terminal that only shows. Nothing the terminal wants to send to the PC
-/// leaves this class, so a program on the PC can't make the phone answer a
-/// query, write the clipboard or open a link.
+/// A terminal that only shows. It never takes the keyboard and nothing it
+/// wants to send leaves it (`Quiet.send` does nothing), so a program on the PC
+/// can't make the phone answer a query, write the clipboard or open a link.
+/// Typing goes through `KeyCatcher`, which sends only what the user pressed.
 final class ReadOnlyTerminalView: TerminalView {
     override var canBecomeFirstResponder: Bool { false }
 }
@@ -52,6 +79,8 @@ final class ReadOnlyTerminalView: TerminalView {
 private struct TerminalHost: UIViewRepresentable {
     let sessionId: String
     let model: AppModel
+    /// A write window is open: the keyboard may come up and keys go to the PC.
+    let typing: Bool
 
     func makeCoordinator() -> Quiet { Quiet(model: model, session: sessionId) }
 
@@ -66,7 +95,15 @@ private struct TerminalHost: UIViewRepresentable {
         view.allowMouseReporting = false
         view.bellStyle = .none
         view.accessibilityLabel = String(localized: "terminal.label")
+        let catcher = KeyCatcher(frame: CGRect(x: 0, y: 0, width: 1, height: 1))
+        let model = model
         let id = sessionId
+        catcher.onBytes = { bytes in
+            // UIKit calls this on the main thread, in the order keys were pressed.
+            MainActor.assumeIsolated { model.type(bytes, into: id) }
+        }
+        view.addSubview(catcher)
+        context.coordinator.catcher = catcher
         // Output arrives on the main actor; the view draws on it.
         model.openTerminal(id) { [weak view] data in
             view?.feed(byteArray: ArraySlice([UInt8](data)))
@@ -74,7 +111,15 @@ private struct TerminalHost: UIViewRepresentable {
         return view
     }
 
-    func updateUIView(_ view: ReadOnlyTerminalView, context: Context) {}
+    func updateUIView(_ view: ReadOnlyTerminalView, context: Context) {
+        guard let catcher = context.coordinator.catcher else { return }
+        if typing, !catcher.isFirstResponder {
+            // The keyboard shrinks the view, which sends the new size to the PC.
+            catcher.becomeFirstResponder()
+        } else if !typing, catcher.isFirstResponder {
+            catcher.resignFirstResponder()
+        }
+    }
 
     static func dismantleUIView(_ view: ReadOnlyTerminalView, coordinator: Quiet) {
         coordinator.model.closeTerminal(coordinator.session)
@@ -85,13 +130,17 @@ private struct TerminalHost: UIViewRepresentable {
 private final class Quiet: NSObject, TerminalViewDelegate {
     let model: AppModel
     let session: String
+    var catcher: KeyCatcher?
 
     init(model: AppModel, session: String) {
         self.model = model
         self.session = session
     }
 
-    func sizeChanged(source: TerminalView, newCols: Int, newRows: Int) {}
+    func sizeChanged(source: TerminalView, newCols: Int, newRows: Int) {
+        let (model, session) = (model, session)
+        MainActor.assumeIsolated { model.terminalSized(session, cols: newCols, rows: newRows) }
+    }
     func setTerminalTitle(source: TerminalView, title: String) {}
     func hostCurrentDirectoryUpdate(source: TerminalView, directory: String?) {}
     func send(source: TerminalView, data: ArraySlice<UInt8>) {}
