@@ -31,8 +31,10 @@ jobs:
       - run: |
           mkdir -p IShell.xcodeproj/project.xcworkspace/xcshareddata/swiftpm
           cp ci_scripts/Package.resolved IShell.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+      # And the plugin trusted by the setting ci_post_clone.sh writes, not by a flag.
+      - run: defaults write com.apple.dt.Xcode IDESkipPackagePluginFingerprintValidatation -bool YES
       - run: >
-          xcodebuild build -project IShell.xcodeproj -scheme IShell -skipPackagePluginValidation
+          xcodebuild build -project IShell.xcodeproj -scheme IShell
           -disableAutomaticPackageResolution
           -destination 'generic/platform=iOS Simulator'
           CODE_SIGNING_ALLOWED=NO
