@@ -21,7 +21,7 @@ struct SettingsView: View {
                                             .foregroundStyle(pc.pcID == model.paired?.pcID ? Ink.amber : Ink.text4)
                                         VStack(alignment: .leading, spacing: 2) {
                                             Text(pc.name).foregroundStyle(Ink.text).lineLimit(1)
-                                            Text("\(pc.host):\(pc.port)").font(Face.mono(11)).foregroundStyle(Ink.text3)
+                                            Text(verbatim: "\(pc.host):\(pc.port)").font(Face.mono(11)).foregroundStyle(Ink.text3)
                                                 .environment(\.layoutDirection, .leftToRight)
                                         }
                                     } trailing: {
