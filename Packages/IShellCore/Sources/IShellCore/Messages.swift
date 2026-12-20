@@ -5,7 +5,7 @@ import Foundation
 // standard base64 with padding.
 
 public enum Tier: String, Codable, Equatable, Sendable {
-    case read, actions, terminal, terminalWrite
+    case read, actions, terminal, terminalWrite, terminalCreate
 }
 
 public enum ProjectState: String, Codable, Equatable, Sendable {
@@ -277,6 +277,27 @@ public struct InputOpen: Codable, Equatable, Sendable {
     }
 }
 
+/// `session.create`: opens one ordinary session on the PC. No parameters are signed.
+public struct SessionCreate: Codable, Equatable, Sendable {
+    public var counter: UInt64
+    public var signature: Data
+    public init(counter: UInt64, signature: Data) {
+        self.counter = counter
+        self.signature = signature
+    }
+}
+
+public struct SessionCreated: Codable, Equatable, Sendable {
+    public var sessionId: String
+    public init(sessionId: String) { self.sessionId = sessionId }
+}
+
+/// `session.close`: only a session this phone opened.
+public struct SessionClose: Codable, Equatable, Sendable {
+    public var sessionId: String
+    public init(sessionId: String) { self.sessionId = sessionId }
+}
+
 public struct InputWindow: Codable, Equatable, Sendable {
     public var sessionId: String
     public var seconds: UInt32
@@ -338,6 +359,9 @@ public enum Body: Equatable, Sendable {
     case inputWindow(InputWindow)
     case inputWrite(InputWrite)
     case resize(Resize)
+    case sessionCreate(SessionCreate)
+    case sessionCreated(SessionCreated)
+    case sessionClose(SessionClose)
     case ping
     case pong
     case error(WireError)
@@ -348,6 +372,7 @@ public enum Body: Equatable, Sendable {
         "snapshot", "event", "project.start", "project.stop", "project.restart",
         "logs.list", "logs", "logs.read", "logChunk", "output.attach", "output",
         "ack", "detach", "input.open", "input.window", "input.write", "resize",
+        "session.create", "session.created", "session.close",
         "ping", "pong", "error",
     ]
 
@@ -377,6 +402,9 @@ public enum Body: Equatable, Sendable {
         case .inputWindow: return "input.window"
         case .inputWrite: return "input.write"
         case .resize: return "resize"
+        case .sessionCreate: return "session.create"
+        case .sessionCreated: return "session.created"
+        case .sessionClose: return "session.close"
         case .ping: return "ping"
         case .pong: return "pong"
         case .error: return "error"
@@ -411,6 +439,9 @@ public enum Body: Equatable, Sendable {
         case "input.window": return .inputWindow(try InputWindow(from: d))
         case "input.write": return .inputWrite(try InputWrite(from: d))
         case "resize": return .resize(try Resize(from: d))
+        case "session.create": return .sessionCreate(try SessionCreate(from: d))
+        case "session.created": return .sessionCreated(try SessionCreated(from: d))
+        case "session.close": return .sessionClose(try SessionClose(from: d))
         case "ping": return .ping
         case "pong": return .pong
         case "error": return .error(try WireError(from: d))
@@ -444,6 +475,9 @@ public enum Body: Equatable, Sendable {
         case let .inputWindow(p): try p.encode(to: e)
         case let .inputWrite(p): try p.encode(to: e)
         case let .resize(p): try p.encode(to: e)
+        case let .sessionCreate(p): try p.encode(to: e)
+        case let .sessionCreated(p): try p.encode(to: e)
+        case let .sessionClose(p): try p.encode(to: e)
         case .ping, .pong: break
         case let .error(p): try p.encode(to: e)
         }

@@ -8,6 +8,8 @@ import UIKit
 struct TerminalScreen: View {
     let session: SessionInfo
     @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirmClose = false
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -29,7 +31,25 @@ struct TerminalScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(Ink.chrome, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { typingButton } }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { typingButton }
+            ToolbarItem(placement: .topBarTrailing) { closeButton }
+        }
+        .confirmationDialog("terminals.closeConfirm", isPresented: $confirmClose, titleVisibility: .visible) {
+            Button("terminals.close", role: .destructive) {
+                model.closeCreated(session.id)
+                dismiss()
+            }
+            Button("terminals.cancel", role: .cancel) {}
+        }
+    }
+
+    /// Only for a terminal this phone opened: the PC refuses to close any other.
+    @ViewBuilder private var closeButton: some View {
+        if model.createdHere.contains(session.id), model.link == .online {
+            Button { confirmClose = true } label: { Image(systemName: "xmark.circle") }
+                .accessibilityLabel("terminals.close")
+        }
     }
 
     private var typingOpen: Bool { model.typing.isOpen(session.id) }

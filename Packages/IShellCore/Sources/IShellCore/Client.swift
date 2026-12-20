@@ -119,6 +119,23 @@ public actor Client {
         return try await send(.inputOpen(InputOpen(sessionId: session, counter: next, signature: signature)))
     }
 
+    /// Asks the PC to open a new terminal: signs this device, this connection and the next
+    /// counter with `key` (Face ID, for a Secure Enclave key), with no parameters. The PC
+    /// answers with `session.created` or an `error`; the id returned is the one that
+    /// answer repeats.
+    public func createSession(key: DeviceKey) async throws -> UInt64 {
+        guard !deviceBytes.isEmpty, !connection.isEmpty else { throw ClientError.cannotSign }
+        let next = counter + 1
+        guard next <= Limits.maxCounter,
+              let transcript = Transcript.action(
+                  device: deviceBytes, connection: connection, counter: next,
+                  code: .sessionCreate, parameters: [])
+        else { throw ClientError.cannotSign }
+        counter = next
+        let signature = try await key.sign(transcript)
+        return try await send(.sessionCreate(SessionCreate(counter: next, signature: signature)))
+    }
+
     /// The connection label that signed actions must carry.
     public var connectionLabel: Data { connection }
 

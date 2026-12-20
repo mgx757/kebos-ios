@@ -4,9 +4,10 @@ import SwiftUI
 /// The PC's terminal sessions; a running one opens live and read-only.
 struct TerminalsView: View {
     @Environment(AppModel.self) private var model
+    @State private var path: [String] = []
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(spacing: 14) {
                     if model.link != .online { LinkBanner(link: model.link) }
@@ -18,9 +19,7 @@ struct TerminalsView: View {
                         Card(title: "terminals.title", trailing: String(model.dashboard.sessions.count)) {
                             ForEach(Array(sessions.enumerated()), id: \.element.id) { index, session in
                                 if session.status == .running {
-                                    NavigationLink {
-                                        TerminalScreen(session: session)
-                                    } label: {
+                                    NavigationLink(value: session.id) {
                                         SessionRow(session: session, first: index == 0)
                                     }
                                     .buttonStyle(.plain)
@@ -42,8 +41,58 @@ struct TerminalsView: View {
             .toolbarBackground(Ink.chrome, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) { newButton }
                 ToolbarItem(placement: .topBarTrailing) { StatusPill(link: model.link) }
             }
+            .navigationDestination(for: String.self) { id in
+                if let session = model.dashboard.sessions.first(where: { $0.id == id }) {
+                    TerminalScreen(session: session)
+                }
+            }
+            .onChange(of: model.justCreated) { _, _ in openCreated() }
+            .onChange(of: model.dashboard.sessions) { _, _ in openCreated() }
+            .alert(creationTitle, isPresented: failed) {
+                Button("terminals.ok", role: .cancel) { model.dismissCreation() }
+            } message: {
+                Text(creationMessage)
+            }
+        }
+    }
+
+    /// The new terminal opens as soon as the PC's list shows it.
+    private func openCreated() {
+        guard let id = model.justCreated,
+              model.dashboard.sessions.contains(where: { $0.id == id && $0.status == .running }) else { return }
+        model.openedCreated()
+        path = [id]
+    }
+
+    @ViewBuilder private var newButton: some View {
+        if model.canCreateTerminals, model.link == .online {
+            if model.creation == .creating {
+                ProgressView()
+            } else {
+                Button { model.newTerminal() } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("terminals.new")
+            }
+        }
+    }
+
+    private var failed: Binding<Bool> {
+        Binding(
+            get: { if case .failed = model.creation { return true } else { return false } },
+            set: { if !$0 { model.dismissCreation() } })
+    }
+
+    private var creationTitle: LocalizedStringKey { "terminals.createFailedTitle" }
+
+    private var creationMessage: LocalizedStringKey {
+        guard case let .failed(code) = model.creation else { return "terminals.createFailed" }
+        switch code {
+        case .permissionDenied?: return "terminals.createDenied"
+        case .busy?: return "terminals.createBusy"
+        case .rateLimited?: return "terminals.createLimit"
+        default: return "terminals.createFailed"
         }
     }
 

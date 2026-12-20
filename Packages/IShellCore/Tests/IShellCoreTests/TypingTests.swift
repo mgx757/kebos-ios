@@ -150,3 +150,45 @@ final class OpenInputTests: XCTestCase {
         } catch ClientError.cannotSign {}
     }
 }
+
+final class CreateSessionTests: XCTestCase {
+    private func signedIn() async throws -> (Client, FakeHost, SoftwareKey) {
+        let key = SoftwareKey()
+        let (phone, pc) = PipeEnd.pair()
+        let host = FakeHost(end: pc, mode: .creating, knownKey: key.publicKey)
+        Task { await host.run() }
+        let client = Client(transport: phone, appVersion: "1.0.0")
+        let tiers = try await client.signIn(deviceId: host.deviceId, certSha256: host.cert, key: key)
+        XCTAssertTrue(tiers.contains(.terminalCreate))
+        _ = try await client.receive()  // the snapshot
+        return (client, host, key)
+    }
+
+    func testASignedCreateIsAnsweredWithTheNewSession() async throws {
+        let (client, host, key) = try await signedIn()
+        let id = try await client.createSession(key: key)
+        let answer = try await client.receive()
+        XCTAssertEqual(answer.id, id)
+        XCTAssertEqual(answer.body, .sessionCreated(SessionCreated(sessionId: "new1")))
+        XCTAssertEqual(host.created, 1)
+        XCTAssertEqual(host.lastCounter, 1)
+    }
+
+    func testTheCounterIsSharedWithTyping() async throws {
+        let (client, host, key) = try await signedIn()
+        _ = try await client.createSession(key: key)
+        _ = try await client.receive()
+        _ = try await client.openInput(session: "new1", key: key)
+        _ = try await client.receive()
+        XCTAssertEqual(host.lastCounter, 2)
+        XCTAssertEqual(host.opened, ["new1"])
+    }
+
+    func testAnotherKeyIsRefusedByThePC() async throws {
+        let (client, host, _) = try await signedIn()
+        _ = try await client.createSession(key: SoftwareKey())
+        guard case let .error(error) = try await client.receive().body else { return XCTFail() }
+        XCTAssertEqual(error.code, .authFailed)
+        XCTAssertEqual(host.created, 0)
+    }
+}
