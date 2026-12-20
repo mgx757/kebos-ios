@@ -224,3 +224,41 @@ final class MonitorCommandTests: XCTestCase {
         }
     }
 }
+
+final class ActionTests: XCTestCase {
+    func testCommandsAreFixedAndQuoted() {
+        XCTAssertEqual(ServerAction.service("nginx.service", .restart).command(sudo: true),
+                       "sudo -n systemctl restart 'nginx.service' 2>&1")
+        XCTAssertEqual(ServerAction.service("nginx.service", .stop).command(sudo: false),
+                       "systemctl stop 'nginx.service' 2>&1")
+        XCTAssertEqual(ServerAction.container("web", .start).command(sudo: true), "docker start 'web' 2>&1")
+    }
+
+    func testNamesThatAreNotPlainAreRefused() {
+        for bad in ["", "-f", "x; reboot", "$(id)", "a b", "`id`", "a'b", "نظام", String(repeating: "a", count: 300)] {
+            XCTAssertNil(ServerAction.service(bad, .restart).command(sudo: true), bad)
+            XCTAssertNil(ServerAction.container(bad, .stop).command(sudo: false), bad)
+        }
+        XCTAssertNil(ServerAction.container(".hidden", .stop).command(sudo: false))
+        XCTAssertNotNil(ServerAction.container("my_app-1.2", .stop).command(sudo: false))
+    }
+
+    func testLevels() {
+        XCTAssertEqual(ControlLevel.watch.rawValue, 1)
+        XCTAssertTrue(ControlLevel.services >= ServerAction.service("a", .start).level)
+        XCTAssertFalse(ControlLevel.watch >= ServerAction.service("a", .start).level)
+    }
+
+    func testWhatDisruptsIsSaid() {
+        XCTAssertFalse(ServerAction.service("a", .start).isDisruptive)
+        XCTAssertTrue(ServerAction.service("a", .restart).isDisruptive)
+        XCTAssertTrue(ServerAction.container("a", .stop).isDisruptive)
+    }
+
+    func testSudoRefusalsAreRecognised() {
+        XCTAssertTrue(ActionResult(status: 1, output: "sudo: a password is required").needsPassword)
+        XCTAssertTrue(ActionResult(status: 1, output: "sudo: a terminal is required to read the password").needsPassword)
+        XCTAssertTrue(ActionResult(status: 127, output: "sh: 1: sudo: not found").noSudo)
+        XCTAssertTrue(ActionResult(status: 0, output: "").ok)
+    }
+}
