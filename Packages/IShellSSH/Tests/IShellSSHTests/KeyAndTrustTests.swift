@@ -43,6 +43,18 @@ final class KeyTests: XCTestCase {
         XCTAssertEqual(Fingerprint.algorithm(of: key.publicKey), "ecdsa-sha2-nistp256")
     }
 
+    func testAnImportedKeyKeepsItsSecretBytes() throws {
+        let ed = try SSHKeys.importOpenSSH(try keygen("ed25519").private)
+        XCTAssertEqual(ed.kind, .ed25519)
+        XCTAssertEqual(ed.secret.count, 32)
+        XCTAssertEqual(SSHKeys.publicLine(try SSHKeys.ed25519(seed: ed.secret)), ed.publicLine())
+        let p256 = try SSHKeys.importOpenSSH(try keygen("ecdsa", bits: 256).private)
+        XCTAssertEqual(p256.kind, .p256)
+        XCTAssertEqual(p256.secret.count, 32)
+        let again = try SSHCredential.p256(raw: p256.secret)
+        XCTAssertEqual(again.publicLine(), p256.publicLine())
+    }
+
     func testAKeyWithAPassphraseIsRefusedWithAReason() throws {
         let made = try keygen("ed25519", passphrase: "secret")
         XCTAssertThrowsError(try SSHKeys.parse(openSSH: made.private)) { XCTAssertEqual($0 as? KeyError, .encrypted) }

@@ -31,7 +31,7 @@ shot pair-ar-dark ar ar_SA dark -demo-pair
 shot home-ar-dark ar ar_SA dark -demo
 shot terminal-ar-dark ar ar_SA dark -demo -demo-terminal
 shot typing-en-dark en en_US dark -demo -demo-terminal -demo-typing
-for tab in terminals settings; do
+for tab in terminals servers settings; do
   shot "$tab-en-dark" en en_US dark -demo -demoTab "$tab"
   shot "$tab-ar-dark" ar ar_SA dark -demo -demoTab "$tab"
 done

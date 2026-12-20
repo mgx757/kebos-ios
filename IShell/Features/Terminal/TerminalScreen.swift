@@ -154,7 +154,7 @@ private final class Quiet: NSObject, TerminalViewDelegate {
 }
 
 /// The desktop's "ink" terminal scheme (src/theme.ts).
-private enum Palette {
+enum Palette {
     static let background = UIColor(red: 0x07 / 255, green: 0x08 / 255, blue: 0x0B / 255, alpha: 1)
     static let foreground = UIColor(red: 0xE9 / 255, green: 0xE4 / 255, blue: 0xDA / 255, alpha: 1)
 

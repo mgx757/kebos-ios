@@ -25,6 +25,12 @@ Private keys (and sometimes passwords) of the user's servers live on the phone. 
 10. **Unsupported servers** (RSA-only, ChaCha-only) get a plain message, never a silent failure.
 11. **Persistence.** iOS suspends the app, so long sessions run inside `tmux` on the server when present; the app says when it is not.
 
+## Decided while building phase B
+- **A terminal is the whole account.** The control levels govern what the app does by itself (services, Docker, files in later phases); they cannot limit what the person types in a shell. So a terminal needs the same Face ID as a login, and the server page says so.
+- **Where secrets live.** The Secure Enclave key's blob and a simulator key sit in the Keychain without Face ID of their own (the blob works only inside this chip, a simulator key is a test aid); an imported key and a password sit behind `.biometryCurrentSet`, `ThisDeviceOnly`. The list of servers (`server-list.json`, complete file protection) holds names, addresses, the public key line and the pinned host key, nothing secret.
+- **Host key change** has no one-tap way on. The server page shows both keys and a separate "forget the saved key" with a confirmation.
+- **Not done yet:** control levels are stored (`level`, default 1) but nothing enforces them until phase D; keepalive and idle timeout; tmux.
+
 ## Tests to write with the code (names to keep stable)
 `a_changed_host_key_is_a_hard_stop`, `a_refused_login_is_reported_not_retried`, `monitoring_commands_never_use_sudo`, `user_text_is_quoted_in_every_command`, `level_one_cannot_run_a_service_action`, `an_action_needs_a_fresh_face_id`, `secrets_never_reach_the_activity_log`.
 

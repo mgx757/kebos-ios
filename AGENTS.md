@@ -7,6 +7,7 @@ Read this before you change anything in this repository.
 - SwiftUI app, iPhone only, iOS 17+. Bundle ID `com.mgx757.IShell`, team `BM492RWXB9`.
 - `IShell/` — the app (screens, connection, pairing, security, resources).
 - `Packages/IShellCore/` — local Swift package with the protocol logic. No UI, no Apple-only hardware APIs; it must keep building on Linux.
+- `Packages/IShellSSH/` — local Swift package with the SSH client for servers (swift-nio-ssh). Same rule: no UI, builds on Linux; its live tests run against a throwaway sshd (`scripts/test-sshd.sh`).
 - `project.yml` — **the source of truth for the Xcode project** (XcodeGen).
 - `ci_scripts/ci_post_clone.sh` — Xcode Cloud runs it after cloning to regenerate the project.
 
@@ -22,7 +23,7 @@ Run `xcodegen generate` again after every pull.
 
 ## Package pins (Xcode Cloud)
 
-Xcode Cloud will not resolve packages by itself. `ci_scripts/Package.resolved` holds the pins of every package the app uses, and `ci_post_clone.sh` copies it into the generated project. When a package is added, removed or changes version (in `project.yml` or `Packages/IShellCore/Package.swift`), update that file, or the cloud build fails with "an out-of-date resolved file was detected". `Packages/IShellCore/Package.resolved` is not tracked: `swift test` rewrites it with the library's pins alone.
+Xcode Cloud will not resolve packages by itself. `ci_scripts/Package.resolved` holds the pins of every package the app uses, and `ci_post_clone.sh` copies it into the generated project. When a package is added, removed or changes version (in `project.yml` or `Packages/IShellCore/Package.swift`), update that file, or the cloud build fails with "an out-of-date resolved file was detected". `Packages/IShellCore/Package.resolved` and `Packages/IShellSSH/Package.resolved` are not tracked: `swift test` rewrites them with each library's pins alone.
 
 ## Rules for every change
 
