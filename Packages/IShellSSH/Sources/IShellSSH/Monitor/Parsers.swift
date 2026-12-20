@@ -88,8 +88,9 @@ public enum MonitorParse {
             guard f.count >= 6, let total = Int(f[1]), let used = Int(f[2]), let available = Int(f[3]), total > 0 else { return nil }
             let device = String(f[0]), mount = f[5...].joined(separator: " ")
             let virtual = ["tmpfs", "devtmpfs", "udev", "overlay", "shm", "none", "efivarfs", "squashfs"]
-            guard !virtual.contains(device), !mount.hasPrefix("/snap/"), !mount.hasPrefix("/run"), !mount.hasPrefix("/sys"),
-                  !mount.hasPrefix("/proc"), !mount.hasPrefix("/dev"), seen.insert(device + mount).inserted else { return nil }
+            // The root is always kept: inside a container it is an overlay, and still the disk to watch.
+            guard mount == "/" || !virtual.contains(device), mount == "/" || !mount.hasPrefix("/snap/"), mount == "/" || !mount.hasPrefix("/run"), mount == "/" || !mount.hasPrefix("/sys"),
+                  mount == "/" || !mount.hasPrefix("/proc"), mount == "/" || !mount.hasPrefix("/dev"), seen.insert(device + mount).inserted else { return nil }
             return ServerOverview.Disk(device: device, mount: mount, totalKB: total, usedKB: used, availableKB: available)
         }
     }

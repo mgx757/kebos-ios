@@ -96,6 +96,16 @@ tester   pts/0        127.0.0.1        Sun Dec 20 01:57 - 01:57  (00:00)
         XCTAssertEqual(disks.first { $0.mount == "/opt/claude-code" }?.percent, 93)
     }
 
+    func testARootOnAnOverlayIsKept() {
+        let df = """
+        Filesystem     1024-blocks     Used Available Capacity Mounted on
+        overlay          61202244 12345678  48856566      21% /
+        tmpfs               65536        0     65536       0% /dev
+        shm                 65536        0     65536       0% /dev/shm
+        """
+        XCTAssertEqual(MonitorParse.disks(df).map(\.mount), ["/"])
+    }
+
     func testAnOddMachineGivesWhatItHasAndNothingMore() {
         let o = MonitorParse.overview("@@host\nbsd\n@@uptime\n\n@@mem\n")
         XCTAssertEqual(o.host, "bsd")
