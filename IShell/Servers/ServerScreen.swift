@@ -13,6 +13,7 @@ struct ServerScreen: View {
     @State private var monitor: MonitorModel?
     @State private var monitoring = false
     @State private var commands = false
+    @State private var testing = false
     @State private var confirmDelete = false
     @State private var confirmReset = false
     @State private var copied = false
@@ -55,7 +56,7 @@ struct ServerScreen: View {
                         UIPasteboard.general.string = key
                         copied = true
                     } label: {
-                        Label(copied ? "servers.copied" : "servers.copy", systemImage: copied ? "checkmark" : "doc.on.doc")
+                        Label(copied ? LocalizedStringKey("servers.copied") : LocalizedStringKey("servers.copy"), systemImage: copied ? "checkmark" : "doc.on.doc")
                     }
                     .buttonStyle(AmberButton(quiet: true))
                 }
@@ -72,6 +73,7 @@ struct ServerScreen: View {
         .toolbarBackground(Ink.chrome, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .navigationDestination(isPresented: $terminal) { SSHTerminalScreen(session: session) }
+        .sheet(isPresented: $testing) { ConnectionCheckSheet(session: session) }
         .navigationDestination(isPresented: $commands) { QuickCommandsView(session: session) }
         .navigationDestination(isPresented: $monitoring) {
             if let monitor { MonitorView(model: monitor) }
@@ -105,7 +107,7 @@ struct ServerScreen: View {
                         Text("control.services").tag(ControlLevel.services)
                     }
                     .pickerStyle(.segmented)
-                    Text(session.server.controlLevel == .watch ? "control.watchNote" : "control.servicesNote")
+                    Text(session.server.controlLevel == .watch ? LocalizedStringKey("control.watchNote") : LocalizedStringKey("control.servicesNote"))
                         .font(Face.text(13)).foregroundStyle(Ink.text2)
                     if levelFailed {
                         Label("control.faceIDFailed", systemImage: "faceid").font(Face.text(12)).foregroundStyle(Ink.stop)
@@ -151,9 +153,7 @@ struct ServerScreen: View {
         }
     }
 
-    private func verbName(_ raw: String) -> String {
-        raw == "run" ? String(localized: "quick.ran") : (ServiceVerb(rawValue: raw) ?? .restart).label
-    }
+    private func verbName(_ raw: String) -> String { ActivityEntry.verbLabel(raw) }
 
     // MARK: The way in
 
@@ -165,6 +165,8 @@ struct ServerScreen: View {
             Button { open() } label: { Label("servers.open", systemImage: "terminal") }
                 .buttonStyle(AmberButton(quiet: true))
             Button { openCommands() } label: { Label("quick.title", systemImage: "bolt") }
+                .buttonStyle(AmberButton(quiet: true))
+            Button { testing = true } label: { Label("check.title", systemImage: "stethoscope") }
                 .buttonStyle(AmberButton(quiet: true))
         case .connecting:
             Card {
@@ -219,18 +221,7 @@ struct ServerScreen: View {
         }
     }
 
-    private func message(for problem: ServerSession.Problem) -> LocalizedStringKey {
-        switch problem {
-        case .hostKeyChanged: "servers.changed"
-        case .hostKeyRejected: "servers.error.rejected"
-        case .loginRefused: "servers.error.refused"
-        case .noCommonAlgorithm: "servers.error.algorithm"
-        case .keyUnavailable: "servers.error.keyGone"
-        case .faceIDCancelled: "servers.error.faceID"
-        case .unreachable: "servers.error.unreachable"
-        case .closed: "servers.error.closed"
-        }
-    }
+    private func message(for problem: ServerSession.Problem) -> LocalizedStringKey { problem.textKey }
 
     private func openCommands() {
         Task {

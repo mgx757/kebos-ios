@@ -27,7 +27,7 @@ for key in sorted(en.keys() ^ ar.keys()):
 # Keys the Swift files use: Text("a.b"), Label("a.b", ...), Section("a.b"), "key" strings.
 used = set()
 for path in (root / "IShell").rglob("*.swift"):
-    used |= set(re.findall(r'"((?:pair|dashboard|state|link|terminal|terminals|tab|kpi|settings|servers|monitor|control|quick)(?:\.[A-Za-z]+)+)"', path.read_text(encoding="utf-8")))
+    used |= set(re.findall(r'"((?:pair|dashboard|state|link|terminal|terminals|tab|kpi|settings|servers|monitor|control|quick|activity|applock|check)(?:\.[A-Za-z]+)+)"', path.read_text(encoding="utf-8")))
 for key in sorted(used - en.keys()):
     errors.append(f"{key}: used in the code, missing from the strings")
 for key in sorted(en.keys() - used):

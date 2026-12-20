@@ -106,7 +106,7 @@ private struct QuickCommandEditor: View {
                 .padding(14)
             }
             .inkPage()
-            .navigationTitle(command == nil ? "quick.add" : "quick.edit")
+            .navigationTitle(command == nil ? LocalizedStringKey("quick.add") : LocalizedStringKey("quick.edit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(Ink.chrome, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)

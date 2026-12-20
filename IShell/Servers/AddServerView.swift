@@ -30,7 +30,7 @@ struct AddServerView: View {
                 }
             }
             .inkPage()
-            .navigationTitle(created == nil ? "servers.add" : "servers.keyReady")
+            .navigationTitle(created == nil ? LocalizedStringKey("servers.add") : LocalizedStringKey("servers.keyReady"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(Ink.chrome, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
@@ -191,7 +191,7 @@ private struct KeyReady: View {
                         UIPasteboard.general.string = line
                         copied = true
                     } label: {
-                        Label(copied ? "servers.copied" : "servers.copy", systemImage: copied ? "checkmark" : "doc.on.doc")
+                        Label(copied ? LocalizedStringKey("servers.copied") : LocalizedStringKey("servers.copy"), systemImage: copied ? "checkmark" : "doc.on.doc")
                     }
                     .buttonStyle(AmberButton())
                     ShareLink(item: line) { Label("servers.share", systemImage: "square.and.arrow.up") }

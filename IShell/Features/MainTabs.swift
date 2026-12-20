@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct MainTabs: View {
-    enum Tab: String { case overview, servers, terminals, settings }
+    enum Tab: String { case overview, servers, terminals, activity, settings }
 
     @Environment(AppModel.self) private var model
     @Environment(ServerStore.self) private var servers
@@ -13,7 +13,7 @@ struct MainTabs: View {
             Group {
                 if model.paired == nil { PairView() } else { OverviewView() }
             }
-            .tabItem { Label(model.paired == nil ? "tab.computer" : "tab.overview", systemImage: "square.grid.2x2") }
+            .tabItem { Label(model.paired == nil ? LocalizedStringKey("tab.computer") : LocalizedStringKey("tab.overview"), systemImage: "square.grid.2x2") }
             .tag(Tab.overview)
             ServersView()
                 .tabItem { Label("tab.servers", systemImage: "server.rack") }
@@ -23,6 +23,9 @@ struct MainTabs: View {
                     .tabItem { Label("tab.terminals", systemImage: "terminal") }
                     .tag(Tab.terminals)
             }
+            ActivityView()
+                .tabItem { Label("tab.activity", systemImage: "clock.arrow.circlepath") }
+                .tag(Tab.activity)
             SettingsView()
                 .tabItem { Label("tab.settings", systemImage: "gearshape") }
                 .tag(Tab.settings)

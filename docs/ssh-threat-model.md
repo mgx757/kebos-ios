@@ -53,3 +53,9 @@ App Store export-compliance answer for an SSH client; Citadel or SFTP review; wh
 - **Run and show the result**: asks for Face ID every time and shows the exact command first. It runs through the same login, with the output capped at 64 KB.
 - **The activity list** keeps only the command's name, server, time and result: never its text or output.
 - Deleting a server deletes the commands that were only for it.
+
+## Phase F: the app's own basics
+
+- **App lock** (off by default): when the app returns from the background it asks for Face ID (passcode as fallback), and while it is not in front a plain cover hides the screen, so the app switcher keeps no picture of a server. Turning it on first proves Face ID or the passcode works, so nobody locks themselves out. It guards the app, not the data: keys and passwords are already behind their own Face ID.
+- **Activity tab**: the log of what this phone did (server, name, time, result), with a clear button. No commands, no output.
+- **Connection test** (per server): reaches the server, checks its key against the saved one, logs in and times three trivial commands. A hard stop on a changed key still applies. The copyable report has the address and each step's result; no key, password or command output.

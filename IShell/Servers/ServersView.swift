@@ -82,4 +82,13 @@ extension Server.Auth {
         case .password: "servers.auth.password"
         }
     }
+
+    /// The same words as a plain string.
+    var name: String {
+        switch self {
+        case .secureEnclave: String(localized: "servers.auth.enclave")
+        case .software, .ed25519: String(localized: "servers.auth.key")
+        case .password: String(localized: "servers.auth.password")
+        }
+    }
 }
