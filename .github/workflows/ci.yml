@@ -16,6 +16,10 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: swift test --package-path Packages/IShellCore
+      # The SSH client, against a throwaway sshd that the script starts.
+      - run: |
+          eval "$(scripts/test-sshd.sh)"
+          swift test --package-path Packages/IShellSSH
 
   # The same tests with the real CryptoKit, then the app itself.
   mac:
@@ -23,6 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: swift test --package-path Packages/IShellCore
+      - run: swift test --package-path Packages/IShellSSH
       - run: python3 scripts/check-strings.py
       - run: brew install xcodegen
       - run: xcodegen generate
