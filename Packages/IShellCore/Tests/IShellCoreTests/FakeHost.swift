@@ -39,6 +39,8 @@ final class FakeHost: @unchecked Sendable {
         case typing
         /// Also holds `terminalCreate` and checks `session.create` like the PC does.
         case creating
+        /// Holds the `actions` tier and checks project actions and `logs.read` like the PC does.
+        case acting
     }
 
     let cert = Data(repeating: 0xcd, count: 32)
@@ -56,6 +58,10 @@ final class FakeHost: @unchecked Sendable {
     private(set) var opened: [String] = []
     /// How many terminals a good `session.create` was accepted for.
     private(set) var created = 0
+    /// What was done to projects: (type, project) of every good signed action.
+    private(set) var done: [(String, String)] = []
+    /// What a good `logs.read` asked for: (project, log, offset).
+    private(set) var logReads: [(String, String, UInt64)] = []
 
     init(end: PipeEnd, mode: Mode = .normal, knownKey: Data? = nil) {
         self.end = end
@@ -140,6 +146,12 @@ final class FakeHost: @unchecked Sendable {
                 try await typing(device: device, key: key)
                 return
             }
+            if case .acting = mode {
+                try await send(.ready(Ready(deviceId: auth.deviceId, tiers: [.read, .actions])))
+                try await send(snapshot)
+                try await acting(device: device, key: key)
+                return
+            }
             if case .creating = mode {
                 try await send(.ready(Ready(
                     deviceId: auth.deviceId, tiers: [.read, .terminal, .terminalWrite, .terminalCreate])))
@@ -187,6 +199,63 @@ final class FakeHost: @unchecked Sendable {
             lastCounter = open.counter
             opened.append(open.sessionId)
             try await send(.inputWindow(InputWindow(sessionId: open.sessionId, seconds: 300)), id: message.id)
+        }
+    }
+
+    private func verified(_ message: Envelope, device: Data, key: Data, counter: UInt64, signature: Data,
+                          code: Transcript.ActionCode, parameters: [String]) async throws -> Bool {
+        let bytes = Transcript.action(
+            device: device, connection: connection, counter: counter, code: code, parameters: parameters)
+        guard counter > lastCounter, let bytes, Signature.verify(publicKey: key, message: bytes, signature: signature)
+        else {
+            try await send(.error(WireError(code: .authFailed, message: "No.")), id: message.id)
+            return false
+        }
+        lastCounter = counter
+        return true
+    }
+
+    /// Project actions and logs as the PC checks them.
+    private func acting(device: Data, key: Data) async throws {
+        while true {
+            let message = try await read()
+            switch message.body {
+            case let .projectStart(a), let .projectStop(a), let .projectRestart(a):
+                let code: Transcript.ActionCode
+                let state: ProjectState
+                switch message.body {
+                case .projectStart: (code, state) = (.projectStart, .starting)
+                case .projectStop: (code, state) = (.projectStop, .stopped)
+                default: (code, state) = (.projectRestart, .starting)
+                }
+                guard try await verified(message, device: device, key: key, counter: a.counter,
+                                         signature: a.signature, code: code, parameters: [a.projectId])
+                else { continue }
+                if a.projectId == "gone" {
+                    try await send(.error(WireError(code: .notFound, message: "No.")), id: message.id)
+                    continue
+                }
+                done.append((message.body.type, a.projectId))
+                try await send(.event(EventBody(event: .projectState(projectId: a.projectId, state: state))), id: message.id)
+            case let .logsList(list):
+                try await send(.logs(Logs(projectId: list.projectId, logs: [
+                    LogInfo(id: "log-1", startedAt: 1_700_000_000, size: 11),
+                ])), id: message.id)
+            case let .logsRead(read):
+                guard try await verified(message, device: device, key: key, counter: read.counter,
+                                         signature: read.signature, code: .logsRead,
+                                         parameters: [read.projectId, read.logId])
+                else { continue }
+                logReads.append((read.projectId, read.logId, read.offset))
+                let all = Data("hello world".utf8)
+                let from = Int(min(read.offset, UInt64(all.count)))
+                let to = min(from + Int(read.length), all.count)
+                try await send(.logChunk(LogChunk(
+                    projectId: read.projectId, logId: read.logId, offset: read.offset,
+                    data: all[from ..< to], end: to == all.count)), id: message.id)
+            default:
+                continue
+            }
         }
     }
 

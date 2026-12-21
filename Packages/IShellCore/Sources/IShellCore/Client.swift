@@ -136,6 +136,62 @@ public actor Client {
         return try await send(.sessionCreate(SessionCreate(counter: next, signature: signature)))
     }
 
+    /// What the phone may do to a project. Never edit, add or remove one.
+    public enum ProjectActionKind: Sendable {
+        case start, stop, restart
+
+        var code: Transcript.ActionCode {
+            switch self {
+            case .start: return .projectStart
+            case .stop: return .projectStop
+            case .restart: return .projectRestart
+            }
+        }
+    }
+
+    /// Starts, stops or restarts a project: signs this device, this connection, the next
+    /// counter and the project with `key` (Face ID, for a Secure Enclave key). The PC
+    /// answers with the `event` for the project's new state, or an `error`; the id
+    /// returned is the one that answer repeats.
+    public func projectAction(_ kind: ProjectActionKind, project: String, key: DeviceKey) async throws -> UInt64 {
+        let (counter, signature) = try await sign(kind.code, parameters: [project], key: key)
+        let action = ProjectAction(projectId: project, counter: counter, signature: signature)
+        switch kind {
+        case .start: return try await send(.projectStart(action))
+        case .stop: return try await send(.projectStop(action))
+        case .restart: return try await send(.projectRestart(action))
+        }
+    }
+
+    /// Asks which runs of a project have a log. No signature; answered by `logs`.
+    public func listLogs(project: String) async throws -> UInt64 {
+        try await send(.logsList(LogsList(projectId: project)))
+    }
+
+    /// Asks for a piece of a run's log, signed for this project and this log. Answered by
+    /// `logChunk` or an `error`.
+    public func readLog(project: String, log: String, offset: UInt64, length: UInt32, key: DeviceKey) async throws -> UInt64 {
+        guard (1 ... LogPieces.maxChunk).contains(length) else { throw ClientError.cannotSign }
+        let (counter, signature) = try await sign(.logsRead, parameters: [project, log], key: key)
+        return try await send(.logsRead(LogsRead(
+            projectId: project, logId: log, offset: offset, length: length,
+            counter: counter, signature: signature)))
+    }
+
+    /// Signs one action with the next counter. The counter is spent even if the signing
+    /// fails or is cancelled.
+    private func sign(_ code: Transcript.ActionCode, parameters: [String], key: DeviceKey) async throws -> (UInt64, Data) {
+        guard !deviceBytes.isEmpty, !connection.isEmpty else { throw ClientError.cannotSign }
+        let next = counter + 1
+        guard next <= Limits.maxCounter,
+              let transcript = Transcript.action(
+                  device: deviceBytes, connection: connection, counter: next,
+                  code: code, parameters: parameters)
+        else { throw ClientError.cannotSign }
+        counter = next
+        return (next, try await key.sign(transcript))
+    }
+
     /// The connection label that signed actions must carry.
     public var connectionLabel: Data { connection }
 
