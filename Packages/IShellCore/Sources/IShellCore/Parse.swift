@@ -82,6 +82,13 @@ enum Check {
         }
     }
 
+    /// Like `text`, but its lines may end with `\n`.
+    static func lines(_ text: String, _ most: Int) -> Bool {
+        !text.isEmpty && text.unicodeScalars.count <= most && text.unicodeScalars.allSatisfy {
+            $0 == "\n" || ($0.value >= 0x20 && !(0x7f ... 0x9f).contains($0.value))
+        }
+    }
+
     /// 32 lower-case hexadecimal characters.
     static func deviceId(_ text: String) -> Bool {
         text.utf8.count == 32 && text.utf8.allSatisfy {
@@ -166,6 +173,15 @@ func within(_ body: Body) -> Bool {
         return Check.ident(p.sessionId)
     case let .sessionClose(p):
         return Check.ident(p.sessionId)
+    case let .approval(p):
+        return Check.ident(p.approvalId) && (p.tab.map { Check.text($0, 128) } ?? true)
+            && Check.ident(p.tool) && Check.text(p.target, 1024)
+            && (p.folder.map { Check.text($0, 1024) } ?? true)
+            && Check.lines(p.detail, Limits.maxDetail) && (1 ... 600).contains(p.seconds)
+    case let .approvalAllow(p), let .approvalDeny(p):
+        return Check.ident(p.approvalId) && Check.signed(p.counter, p.signature)
+    case let .approvalClosed(p):
+        return Check.ident(p.approvalId)
     case .ping, .pong:
         return true
     case let .error(p):

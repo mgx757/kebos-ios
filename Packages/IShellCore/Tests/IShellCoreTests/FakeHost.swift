@@ -43,6 +43,8 @@ final class FakeHost: @unchecked Sendable {
         case acting
         /// Signs the phone in with these tiers.
         case holding([Tier])
+        /// Holds the `approvals` tier, shows this request and checks the answer like the PC does.
+        case asking(Approval)
     }
 
     let cert = Data(repeating: 0xcd, count: 32)
@@ -62,6 +64,10 @@ final class FakeHost: @unchecked Sendable {
     private(set) var created = 0
     /// What was done to projects: (type, project) of every good signed action.
     private(set) var done: [(String, String)] = []
+    /// The answers that counted: (approval, allowed).
+    private(set) var answers: [(String, Bool)] = []
+    /// What the PC is about to run, when it is not what it sent.
+    var aboutToRun: Approval?
     /// What a good `logs.read` asked for: (project, log, offset).
     private(set) var logReads: [(String, String, UInt64)] = []
 
@@ -152,6 +158,12 @@ final class FakeHost: @unchecked Sendable {
                 try await send(.ready(Ready(deviceId: auth.deviceId, tiers: [.read, .actions])))
                 try await send(snapshot)
                 try await acting(device: device, key: key)
+                return
+            }
+            if case let .asking(approval) = mode {
+                try await send(.ready(Ready(deviceId: auth.deviceId, tiers: [], approvals: true)))
+                try await send(.approval(approval))
+                try await asking(aboutToRun ?? approval, device: device, key: key)
                 return
             }
             if case let .holding(tiers) = mode {
@@ -263,6 +275,34 @@ final class FakeHost: @unchecked Sendable {
             default:
                 continue
             }
+        }
+    }
+
+    /// One request, answered once. The bytes are built from what would run.
+    private func asking(_ approval: Approval, device: Data, key: Data) async throws {
+        var open = true
+        while true {
+            let message = try await read()
+            let answer: ApprovalAnswer
+            let allow: Bool
+            switch message.body {
+            case let .approvalAllow(a): (answer, allow) = (a, true)
+            case let .approvalDeny(a): (answer, allow) = (a, false)
+            default: continue
+            }
+            guard open, answer.approvalId == approval.approvalId else {
+                try await send(.error(WireError(code: .notFound, message: "No.")), id: message.id)
+                continue
+            }
+            guard try await verified(
+                message, device: device, key: key, counter: answer.counter, signature: answer.signature,
+                code: allow ? .approvalAllow : .approvalDeny,
+                parameters: [approval.approvalId, approval.tab ?? "", approval.tool, approval.target,
+                             approval.folder ?? "", approval.detail])
+            else { continue }
+            open = false
+            answers.append((approval.approvalId, allow))
+            try await send(.approvalClosed(ApprovalClosed(approvalId: approval.approvalId)), id: message.id)
         }
     }
 

@@ -11,6 +11,8 @@ public enum Limits {
     public static let maxInput = 64 * 1024
     /// How many tiers `ready` may list. There are 5; the specification leaves room for more.
     public static let maxTiers = 8
+    /// The longest `detail` of an `approval`, in characters.
+    public static let maxDetail = 8192
 }
 
 public enum FrameError: Error, Equatable {

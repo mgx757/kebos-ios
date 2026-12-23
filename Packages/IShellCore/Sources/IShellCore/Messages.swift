@@ -140,6 +140,31 @@ public struct Auth: Codable, Equatable, Sendable {
 public struct Ready: Codable, Equatable, Sendable {
     public var deviceId: String
     public var tiers: [Tier]
+    /// The phone may answer agents. A field of its own and absent when it may not,
+    /// because an iShell from before it refuses a tier it doesn't know.
+    public var approvals: Bool
+
+    public init(deviceId: String, tiers: [Tier], approvals: Bool = false) {
+        self.deviceId = deviceId
+        self.tiers = tiers
+        self.approvals = approvals
+    }
+
+    private enum Keys: String, CodingKey { case deviceId, tiers, approvals }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        deviceId = try c.decode(String.self, forKey: .deviceId)
+        tiers = try c.decode([Tier].self, forKey: .tiers)
+        approvals = try c.decodeIfPresent(Bool.self, forKey: .approvals) ?? false
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: Keys.self)
+        try c.encode(deviceId, forKey: .deviceId)
+        try c.encode(tiers, forKey: .tiers)
+        if approvals { try c.encode(true, forKey: .approvals) }
+    }
 }
 
 public struct Pair: Codable, Equatable, Sendable {
@@ -329,6 +354,68 @@ public struct Resize: Codable, Equatable, Sendable {
     }
 }
 
+/// What an agent asks to do, in full. The phone shows every field, and signs every
+/// field but `seconds`.
+public struct Approval: Codable, Equatable, Sendable {
+    public var approvalId: String
+    /// The tab the agent runs in; `nil` when it runs outside the app.
+    public var tab: String?
+    /// `run_command`, `start_project` and so on. A later PC may add some.
+    public var tool: String
+    public var target: String
+    /// The folder a command runs in.
+    public var folder: String?
+    /// The exact command, or what the action does.
+    public var detail: String
+    /// How long is left to answer.
+    public var seconds: UInt32
+
+    public init(approvalId: String, tab: String?, tool: String, target: String,
+                folder: String?, detail: String, seconds: UInt32) {
+        self.approvalId = approvalId
+        self.tab = tab
+        self.tool = tool
+        self.target = target
+        self.folder = folder
+        self.detail = detail
+        self.seconds = seconds
+    }
+
+    /// The signed parameters, in order.
+    public var parameters: [String] { [approvalId, tab ?? "", tool, target, folder ?? "", detail] }
+
+    private enum Keys: String, CodingKey { case approvalId, tab, tool, target, folder, detail, seconds }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: Keys.self)
+        try c.encode(approvalId, forKey: .approvalId)
+        // `null`, not an absent field.
+        try c.encode(tab, forKey: .tab)
+        try c.encode(tool, forKey: .tool)
+        try c.encode(target, forKey: .target)
+        try c.encode(folder, forKey: .folder)
+        try c.encode(detail, forKey: .detail)
+        try c.encode(seconds, forKey: .seconds)
+    }
+}
+
+/// `approval.allow` (once) and `approval.deny`.
+public struct ApprovalAnswer: Codable, Equatable, Sendable {
+    public var approvalId: String
+    public var counter: UInt64
+    public var signature: Data
+    public init(approvalId: String, counter: UInt64, signature: Data) {
+        self.approvalId = approvalId
+        self.counter = counter
+        self.signature = signature
+    }
+}
+
+public struct ApprovalClosed: Codable, Equatable, Sendable {
+    public var approvalId: String
+    public init(approvalId: String) { self.approvalId = approvalId }
+}
+
 public struct WireError: Codable, Equatable, Sendable {
     public var code: WireCode
     public var message: String
@@ -364,6 +451,10 @@ public enum Body: Equatable, Sendable {
     case sessionCreate(SessionCreate)
     case sessionCreated(SessionCreated)
     case sessionClose(SessionClose)
+    case approval(Approval)
+    case approvalAllow(ApprovalAnswer)
+    case approvalDeny(ApprovalAnswer)
+    case approvalClosed(ApprovalClosed)
     case ping
     case pong
     case error(WireError)
@@ -375,6 +466,7 @@ public enum Body: Equatable, Sendable {
         "logs.list", "logs", "logs.read", "logChunk", "output.attach", "output",
         "ack", "detach", "input.open", "input.window", "input.write", "resize",
         "session.create", "session.created", "session.close",
+        "approval", "approval.allow", "approval.deny", "approval.closed",
         "ping", "pong", "error",
     ]
 
@@ -407,6 +499,10 @@ public enum Body: Equatable, Sendable {
         case .sessionCreate: return "session.create"
         case .sessionCreated: return "session.created"
         case .sessionClose: return "session.close"
+        case .approval: return "approval"
+        case .approvalAllow: return "approval.allow"
+        case .approvalDeny: return "approval.deny"
+        case .approvalClosed: return "approval.closed"
         case .ping: return "ping"
         case .pong: return "pong"
         case .error: return "error"
@@ -444,6 +540,10 @@ public enum Body: Equatable, Sendable {
         case "session.create": return .sessionCreate(try SessionCreate(from: d))
         case "session.created": return .sessionCreated(try SessionCreated(from: d))
         case "session.close": return .sessionClose(try SessionClose(from: d))
+        case "approval": return .approval(try Approval(from: d))
+        case "approval.allow": return .approvalAllow(try ApprovalAnswer(from: d))
+        case "approval.deny": return .approvalDeny(try ApprovalAnswer(from: d))
+        case "approval.closed": return .approvalClosed(try ApprovalClosed(from: d))
         case "ping": return .ping
         case "pong": return .pong
         case "error": return .error(try WireError(from: d))
@@ -480,6 +580,9 @@ public enum Body: Equatable, Sendable {
         case let .sessionCreate(p): try p.encode(to: e)
         case let .sessionCreated(p): try p.encode(to: e)
         case let .sessionClose(p): try p.encode(to: e)
+        case let .approval(p): try p.encode(to: e)
+        case let .approvalAllow(p), let .approvalDeny(p): try p.encode(to: e)
+        case let .approvalClosed(p): try p.encode(to: e)
         case .ping, .pong: break
         case let .error(p): try p.encode(to: e)
         }
