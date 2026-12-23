@@ -53,6 +53,14 @@ final class AppModel {
     private(set) var justCreated: String?
     @ObservationIgnored private var pendingCreate: UInt64?
 
+    /// The agent's request that waits for an answer (needs the PC's `approvals` tier).
+    private(set) var approvals = ApprovalDesk()
+    /// The request the person put aside with Later. It stays open, and on the overview.
+    private(set) var approvalAside: String?
+    /// Whether the PC lets this phone answer agents, as far as it has said.
+    private(set) var mayAnswerAgents = false
+    @ObservationIgnored private var approvalClock: Task<Void, Never>?
+
     /// Start, stop and restart: where each project's action stands.
     private(set) var control = ProjectControl()
 
@@ -109,6 +117,11 @@ final class AppModel {
                 link = .online
                 tiers = [.read, .actions, .terminal, .terminalWrite, .terminalCreate]
                 dashboard = Demo.dashboard()
+                mayAnswerAgents = true
+                // `-demo-approval` (screenshots): an agent asks.
+                if arguments.contains("-demo-approval") {
+                    _ = approvals.apply(Envelope(id: 0, body: .approval(Demo.approval)), at: .now)
+                }
             }
         } else {
             book = PairedStore.load()
@@ -248,6 +261,10 @@ final class AppModel {
         pendingCreate = nil
         creation = .idle
         control = ProjectControl()
+        approvals = ApprovalDesk()
+        approvalAside = nil
+        mayAnswerAgents = false
+        approvalClock?.cancel()
         logLists = [:]
         logViews = [:]
         logRequests = [:]
@@ -319,6 +336,63 @@ final class AppModel {
         createdHere.remove(session)
         closeTerminal(session)
         Task { _ = try? await client.send(.sessionClose(SessionClose(sessionId: session))) }
+    }
+
+    // MARK: Agents
+
+    /// The request to show over the app now.
+    var approvalToShow: ApprovalDesk.Request? {
+        guard let request = approvals.request, request.approval.approvalId != approvalAside else { return nil }
+        return request
+    }
+
+    func approvalVisible(_ id: String) { approvals.visible(id, at: .now) }
+    func approvalCovered() { approvals.covered() }
+    func putApprovalAside(_ id: String) { approvalAside = id }
+    func reopenApproval() { approvalAside = nil }
+    func dismissApprovalNotice(_ id: Int) { approvals.dismissNotice(id) }
+
+    /// Allows the request once, or denies it. `approval` is what the screen showed when
+    /// the button was pressed, and that is what the key signs (Face ID, for a Secure
+    /// Enclave key).
+    func answer(_ approval: Approval, allow: Bool) {
+        guard link == .online, approvals.begin(approval, allow: allow, at: .now) else { return }
+        if isDemo {
+            approvals.sent(id: 1, approval, allow: allow)
+            _ = approvals.apply(
+                Envelope(id: 1, body: .approvalClosed(ApprovalClosed(approvalId: approval.approvalId))), at: .now)
+            return
+        }
+        Task { [weak self] in
+            guard let self else { return }
+            guard let client = self.client, let paired = self.paired else {
+                self.approvals.abandon(approval)
+                return
+            }
+            let id: UInt64
+            do {
+                let key = try DeviceKeys.load(kind: paired.keyKind, blob: paired.keyBlob)
+                id = try await client.answer(approval, allow: allow, key: key)
+            } catch {
+                // Face ID was cancelled, or the connection went.
+                self.approvals.abandon(approval)
+                return
+            }
+            self.approvals.sent(id: id, approval, allow: allow)
+            // An answer that never comes is not waited for forever.
+            try? await Task.sleep(for: .seconds(15))
+            self.approvals.unanswered(id: id)
+        }
+    }
+
+    /// Closes the request when its time is up, without waiting for the PC to say so.
+    private func startApprovalClock(_ approval: Approval) {
+        approvalClock?.cancel()
+        approvalClock = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Double(approval.seconds) + 0.05))
+            guard !Task.isCancelled else { return }
+            self?.approvals.tick(at: .now)
+        }
     }
 
     // MARK: Projects
@@ -575,6 +649,14 @@ final class AppModel {
             return
         }
         if handleLogs(envelope) { return }
+        if approvals.apply(envelope, at: .now) {
+            if case let .approval(approval) = envelope.body {
+                mayAnswerAgents = true
+                approvalAside = nil
+                startApprovalClock(approval)
+            }
+            return
+        }
         switch envelope.body {
         case let .output(output):
             if let data = watch.receive(output) {
@@ -650,6 +732,7 @@ final class AppModel {
                 try await transport.start()
                 let client = Client(transport: transport, appVersion: Self.version)
                 tiers = try await client.signIn(deviceId: paired.deviceId, certSha256: paired.certSha256, key: key)
+                mayAnswerAgents = await client.mayAnswerAgents
                 dashboard = Dashboard()
                 // A write window belongs to one connection.
                 typing.closeAll()
@@ -670,6 +753,8 @@ final class AppModel {
                     // Not when a newer connection took over while this one was ending.
                     if self.client === client {
                         self.control.connectionLost()
+                        self.approvals.connectionLost()
+                        self.approvalClock?.cancel()
                         self.logRequests = [:]
                         self.client = nil
                         self.typing.closeAll()

@@ -5,6 +5,7 @@ struct MainTabs: View {
 
     @Environment(AppModel.self) private var model
     @Environment(ServerStore.self) private var servers
+    @Environment(AppLock.self) private var lock
     // `-demoTab terminals` (screenshots) starts on another tab.
     @State private var tab: Tab?
 
@@ -32,6 +33,16 @@ struct MainTabs: View {
         }
         .tint(Ink.amber)
         .sheet(isPresented: Binding(get: { model.addingPC }, set: { model.addingPC = $0 })) { PairView() }
+        // A sheet lies over the lock's cover, so none opens while the app is locked. It closes
+        // only through the model, so a late dismissal can't put the next request aside.
+        .sheet(isPresented: Binding(get: { model.approvalToShow != nil && !lock.locked }, set: { _ in })) {
+            ApprovalSheet()
+        }
+        .overlay(alignment: .top) {
+            if model.approvalToShow == nil, let notice = model.approvals.notice {
+                ApprovalNotice(notice: notice).padding(.horizontal, 14).padding(.top, 6)
+            }
+        }
         .toolbarBackground(Ink.chrome, for: .tabBar)
         .toolbarBackground(.visible, for: .tabBar)
     }

@@ -18,6 +18,7 @@
 		2739D9220143E593BCA2B576 /* IShellApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54B419B83DC5E8531E4AC604 /* IShellApp.swift */; };
 		2930A68F88816BC78F4EE83D /* SpaceGrotesk-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B370FC29DA893278BD98A052 /* SpaceGrotesk-Bold.ttf */; };
 		2DA6AE2688F7134D7BF19117 /* Authorizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8BC58CC03AB8C02E4BDF80B /* Authorizer.swift */; };
+		3F250CF98C685C4656C9F474 /* ApprovalSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24931D2B1A0992078446382C /* ApprovalSheet.swift */; };
 		4EC594BC55876ECDCD1A6EB7 /* TerminalScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A64DDC0105568939AC99888 /* TerminalScreen.swift */; };
 		534EB059AF75C4800DAB3661 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4A028CBB7209A72C41893D96 /* Assets.xcassets */; };
 		5530B53F76F0B71C49766EB5 /* AppLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEB59E029C0270C192E1E72B /* AppLock.swift */; };
@@ -63,6 +64,7 @@
 		0F2E5304F12934B878FF50ED /* OFL-IBMPlex.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OFL-IBMPlex.txt"; sourceTree = "<group>"; };
 		112DA082AE987628D5D72A1E /* OFL-SpaceGrotesk.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OFL-SpaceGrotesk.txt"; sourceTree = "<group>"; };
 		122C662A4257B45C68EA0E82 /* MainTabs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabs.swift; sourceTree = "<group>"; };
+		24931D2B1A0992078446382C /* ApprovalSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApprovalSheet.swift; sourceTree = "<group>"; };
 		2A8FF7310D5D65C7B6F9F35F /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		2E863F3367C31B8C1B3587F6 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		31AA59124DFAB89031099285 /* ServerSecrets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerSecrets.swift; sourceTree = "<group>"; };
@@ -134,6 +136,7 @@
 			isa = PBXGroup;
 			children = (
 				77BF9079BE57824B25B035D4 /* ActivityView.swift */,
+				24931D2B1A0992078446382C /* ApprovalSheet.swift */,
 				122C662A4257B45C68EA0E82 /* MainTabs.swift */,
 				0303C028A4C3FDC685580168 /* OverviewView.swift */,
 				72D544AB44D1F89A163F0F75 /* ProjectView.swift */,
@@ -372,6 +375,7 @@
 				841D9571D0A34E0C312D82A0 /* AddServerView.swift in Sources */,
 				5530B53F76F0B71C49766EB5 /* AppLock.swift in Sources */,
 				DB0A0826DA6A4F1F2A155ADC /* AppModel.swift in Sources */,
+				3F250CF98C685C4656C9F474 /* ApprovalSheet.swift in Sources */,
 				2DA6AE2688F7134D7BF19117 /* Authorizer.swift in Sources */,
 				EBC6936FF53A9DE3F91FE3F4 /* Components.swift in Sources */,
 				1075456014714EAC2A43F339 /* ConnectionCheckSheet.swift in Sources */,
@@ -483,7 +487,7 @@
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.1.24;
+				MARKETING_VERSION = 1.1.25;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -594,7 +598,7 @@
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.1.24;
+				MARKETING_VERSION = 1.1.25;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

@@ -12,6 +12,21 @@ struct OverviewView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     if model.link != .online { LinkBanner(link: model.link) }
+                    if model.approvals.request != nil {
+                        Button { model.reopenApproval() } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "hand.raised.fill")
+                                Text("approval.waiting")
+                                Spacer(minLength: 0)
+                                Image(systemName: "chevron.forward").font(.system(size: 12))
+                            }
+                            .font(Face.text(14, .medium)).foregroundStyle(Ink.amber)
+                            .padding(.horizontal, 14).padding(.vertical, 11)
+                            .background(Ink.amberWash, in: RoundedRectangle(cornerRadius: Radius.medium))
+                            .overlay(RoundedRectangle(cornerRadius: Radius.medium).stroke(Ink.amberLine, lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                    }
                     HStack(spacing: 10) {
                         Tile(value: String(model.dashboard.readyCount) + "/" + String(model.dashboard.projects.count),
                              label: "kpi.projects", tone: Ink.go)
