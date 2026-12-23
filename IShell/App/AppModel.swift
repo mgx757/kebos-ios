@@ -667,11 +667,14 @@ final class AppModel {
                 }
                 defer {
                     keepAlive.cancel()
-                    self.control.connectionLost()
-                    self.logRequests = [:]
-                    self.client = nil
-                    self.typing.closeAll()
-                    self.outbox = [:]
+                    // Not when a newer connection took over while this one was ending.
+                    if self.client === client {
+                        self.control.connectionLost()
+                        self.logRequests = [:]
+                        self.client = nil
+                        self.typing.closeAll()
+                        self.outbox = [:]
+                    }
                 }
                 while true {
                     handle(try await client.receive())

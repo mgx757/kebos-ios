@@ -8,6 +8,10 @@ import Security
 /// system's trust is not asked: the connection is accepted only when the
 /// SHA-256 of the certificate's DER is the one in the pairing code.
 final class PinnedTLSTransport: Transport, @unchecked Sendable {
+    /// How long one address gets. A paired PC has several (its name, its network, a VPN),
+    /// and one that swallows packets would otherwise hold up the next for over a minute.
+    private static let connectTimeout: TimeInterval = 5
+
     private let connection: NWConnection
     private let queue: DispatchQueue
 
@@ -32,9 +36,18 @@ final class PinnedTLSTransport: Transport, @unchecked Sendable {
         connection = NWConnection(host: NWEndpoint.Host(host), port: port, using: parameters)
     }
 
-    /// Connects. Throws when the PC can't be reached, the local network is
+    /// Connects. Throws when the PC can't be reached in time, the local network is
     /// not allowed, or the certificate is not the pinned one.
     func start() async throws {
+        try Task.checkCancellation()
+        try await withTaskCancellationHandler {
+            try await connect()
+        } onCancel: {
+            connection.cancel()
+        }
+    }
+
+    private func connect() async throws {
         try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, Error>) in
             var finished = false  // only touched on `queue`
             connection.stateUpdateHandler = { state in
@@ -55,6 +68,12 @@ final class PinnedTLSTransport: Transport, @unchecked Sendable {
                 }
             }
             connection.start(queue: queue)
+            queue.asyncAfter(deadline: .now() + Self.connectTimeout) {
+                guard !finished else { return }
+                finished = true
+                done.resume(throwing: ClientError.closed)
+                self.connection.cancel()
+            }
         }
     }
 
@@ -66,7 +85,17 @@ final class PinnedTLSTransport: Transport, @unchecked Sendable {
         }
     }
 
+    /// Also ends, and ends the connection, when the task that waits here is cancelled:
+    /// the app left the screen or moved to another PC.
     func receive() async throws -> Data {
+        try await withTaskCancellationHandler {
+            try await nextBytes()
+        } onCancel: {
+            connection.cancel()
+        }
+    }
+
+    private func nextBytes() async throws -> Data {
         try await withCheckedThrowingContinuation { (done: CheckedContinuation<Data, Error>) in
             connection.receive(minimumIncompleteLength: 1, maximumLength: 64 * 1024) { data, _, _, error in
                 if let error {
