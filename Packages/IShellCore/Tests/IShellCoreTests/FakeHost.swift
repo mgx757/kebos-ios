@@ -41,6 +41,8 @@ final class FakeHost: @unchecked Sendable {
         case creating
         /// Holds the `actions` tier and checks project actions and `logs.read` like the PC does.
         case acting
+        /// Signs the phone in with these tiers.
+        case holding([Tier])
     }
 
     let cert = Data(repeating: 0xcd, count: 32)
@@ -150,6 +152,11 @@ final class FakeHost: @unchecked Sendable {
                 try await send(.ready(Ready(deviceId: auth.deviceId, tiers: [.read, .actions])))
                 try await send(snapshot)
                 try await acting(device: device, key: key)
+                return
+            }
+            if case let .holding(tiers) = mode {
+                try await send(.ready(Ready(deviceId: auth.deviceId, tiers: tiers)))
+                try await send(snapshot)
                 return
             }
             if case .creating = mode {

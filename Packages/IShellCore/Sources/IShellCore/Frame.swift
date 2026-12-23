@@ -9,6 +9,8 @@ public enum Limits {
     /// Counters and ids stay below 2^53 so every JSON reader keeps them exact.
     public static let maxCounter: UInt64 = (1 << 53) - 1
     public static let maxInput = 64 * 1024
+    /// How many tiers `ready` may list. There are 5; the specification leaves room for more.
+    public static let maxTiers = 8
 }
 
 public enum FrameError: Error, Equatable {

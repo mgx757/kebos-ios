@@ -104,7 +104,7 @@ func within(_ body: Body) -> Bool {
     case let .auth(p):
         return Check.deviceId(p.deviceId) && p.signature.count == 64
     case let .ready(p):
-        return Check.deviceId(p.deviceId) && p.tiers.count <= 4
+        return Check.deviceId(p.deviceId) && p.tiers.count <= Limits.maxTiers
     case let .pair(p):
         return (16 ... 64).contains(p.token.utf8.count)
             && p.token.utf8.allSatisfy {

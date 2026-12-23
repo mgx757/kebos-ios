@@ -40,6 +40,25 @@ final class ClientTests: XCTestCase {
         XCTAssertEqual(snapshot.ports.first?.port, 3000)
     }
 
+    /// The PC's Phone settings have five switches; a limit of four once kept a phone
+    /// that had them all on from connecting.
+    func testAPhoneWithEveryTierSignsIn() async throws {
+        let all: [Tier] = [.read, .actions, .terminal, .terminalWrite, .terminalCreate]
+        let key = SoftwareKey()
+        let (client, host, _) = connect(.holding(all), known: key.publicKey)
+        let tiers = try await client.signIn(deviceId: host.deviceId, certSha256: host.cert, key: key)
+        XCTAssertEqual(tiers, all)
+    }
+
+    func testReadyMayListUpToEightTiers() throws {
+        for (count, accepted) in [(5, true), (8, true), (9, false)] {
+            let ready = Ready(deviceId: "00112233445566778899aabbccddeeff", tiers: Array(repeating: .read, count: count))
+            let envelope = Envelope(id: 0, body: .ready(ready))
+            let parsed = Wire.parse(try JSONEncoder().encode(envelope))
+            XCTAssertEqual(parsed, accepted ? .message(envelope) : .invalid, "\(count) tiers")
+        }
+    }
+
     func testThePCRefusesAPairing() async throws {
         let (client, host, _) = connect(.refusePairing)
         do {
