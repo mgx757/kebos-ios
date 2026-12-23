@@ -20,6 +20,8 @@ public enum Transcript {
         case logsRead = 4
         case inputOpen = 5
         case sessionCreate = 6
+        case approvalAllow = 7
+        case approvalDeny = 8
 
         /// The `type` of the message it belongs to.
         public init?(type: String) {
@@ -30,6 +32,8 @@ public enum Transcript {
             case "logs.read": self = .logsRead
             case "input.open": self = .inputOpen
             case "session.create": self = .sessionCreate
+            case "approval.allow": self = .approvalAllow
+            case "approval.deny": self = .approvalDeny
             default: return nil
             }
         }

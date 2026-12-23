@@ -46,6 +46,8 @@ public actor Client {
     private var deviceBytes = Data()
     /// The counter of the last signed action; the PC wants each one higher.
     private var counter: UInt64 = 0
+    /// Whether the PC lets this phone answer agents, as it said at sign-in.
+    public private(set) var mayAnswerAgents = false
 
     public init(transport: Transport, appVersion: String) {
         self.transport = transport
@@ -97,6 +99,7 @@ public actor Client {
             throw ClientError.unexpected("ready")
         }
         buffer.limit = Limits.maxFrame
+        mayAnswerAgents = ready.approvals
         return ready.tiers
     }
 
@@ -176,6 +179,16 @@ public actor Client {
         return try await send(.logsRead(LogsRead(
             projectId: project, logId: log, offset: offset, length: length,
             counter: counter, signature: signature)))
+    }
+
+    /// Allows an agent's request once, or denies it: signs every field of `approval` as it
+    /// was received and shown (Face ID, for a Secure Enclave key). Only an
+    /// `approval.closed` that repeats the id returned means that the answer counted.
+    public func answer(_ approval: Approval, allow: Bool, key: DeviceKey) async throws -> UInt64 {
+        let (counter, signature) = try await sign(
+            allow ? .approvalAllow : .approvalDeny, parameters: approval.parameters, key: key)
+        let answer = ApprovalAnswer(approvalId: approval.approvalId, counter: counter, signature: signature)
+        return try await send(allow ? .approvalAllow(answer) : .approvalDeny(answer))
     }
 
     /// Signs one action with the next counter. The counter is spent even if the signing

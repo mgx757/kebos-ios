@@ -38,6 +38,9 @@ shot monitor-overview-ar-dark ar ar_SA dark -demo -demo-monitor -demoPane overvi
 shot monitor-services-ar-dark ar ar_SA dark -demo -demo-monitor -demoPane services
 shot project-en-dark en en_US dark -demo -demoProject web
 shot project-ar-dark ar ar_SA dark -demo -demoProject worker
+shot approval-en-dark en en_US dark -demo -demo-approval
+shot approval-en-light en en_US light -demo -demo-approval
+shot approval-ar-dark ar ar_SA dark -demo -demo-approval
 for tab in terminals servers activity settings; do
   shot "$tab-en-dark" en en_US dark -demo -demoTab "$tab"
   shot "$tab-ar-dark" ar ar_SA dark -demo -demoTab "$tab"

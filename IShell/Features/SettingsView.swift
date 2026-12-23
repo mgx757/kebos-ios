@@ -54,8 +54,17 @@ struct SettingsView: View {
                             Line(first: true, label: "settings.name", value: pc.name)
                             Line(label: "settings.address", value: "\(pc.host):\(pc.port)", mono: true)
                             Line(label: "settings.fingerprint", value: fingerprint(pc.certSha256), mono: true)
+                            if model.link == .online {
+                                Line(label: "settings.agents", value: model.mayAnswerAgents
+                                    ? String(localized: "settings.agentsOn") : String(localized: "settings.agentsOff"))
+                            }
                         }
                         Text("settings.fingerprintNote").font(Face.text(12, relativeTo: .caption))
+                            .foregroundStyle(Ink.text3).padding(.horizontal, 4)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    if model.link == .online, !model.mayAnswerAgents {
+                        Text("settings.agentsNote").font(Face.text(12, relativeTo: .caption))
                             .foregroundStyle(Ink.text3).padding(.horizontal, 4)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }

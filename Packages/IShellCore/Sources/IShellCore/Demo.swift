@@ -28,6 +28,12 @@ public enum Demo {
         return board
     }
 
+    /// An agent's request, for screenshots.
+    public static let approval = Approval(
+        approvalId: "12", tab: "Claude: orders-api", tool: "run_command", target: "main",
+        folder: "C:\\work\\orders-api",
+        detail: "npm run db:migrate -- --env staging\nnpm test -- --run \"orders checkout\"", seconds: 60)
+
     /// What a terminal might show, with colours.
     public static let terminal: String = [
         "\u{1B}[38;5;215mPS\u{1B}[0m C:\\work\\storefront-web> \u{1B}[1mnpm run dev\u{1B}[0m",

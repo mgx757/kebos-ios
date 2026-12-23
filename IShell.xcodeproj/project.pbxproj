@@ -7,35 +7,106 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0010BEBD382E68790C26CD42 /* IBMPlexSansArabic-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A7035EC83EC7A1467826EBCD /* IBMPlexSansArabic-Medium.ttf */; };
+		1020224308857C20A42D8534 /* ActivityLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE3A665F72372054F5BEBB90 /* ActivityLog.swift */; };
+		1075456014714EAC2A43F339 /* ConnectionCheckSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDAC76BB481D66C85788A820 /* ConnectionCheckSheet.swift */; };
+		162A83ABBA349A4C76931FC9 /* SpaceGrotesk-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 686492BE564587E6E7EA5F78 /* SpaceGrotesk-Regular.ttf */; };
+		1B0E3472CF794D1C03FA45DE /* ProblemText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35746398715E632D2A516DB3 /* ProblemText.swift */; };
 		1F0D17B8B2CFF90A4D5D7CEC /* PairedPC.swift in Sources */ = {isa = PBXBuildFile; fileRef = B39E725FD88B907C1C407003 /* PairedPC.swift */; };
 		22E5FD360FD9B14C3856235B /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C382C5D818B2B53472D88F52 /* RootView.swift */; };
+		235A74E8E302FF64CADD0FB6 /* OFL-IBMPlex.txt in Resources */ = {isa = PBXBuildFile; fileRef = 0F2E5304F12934B878FF50ED /* OFL-IBMPlex.txt */; };
 		2739D9220143E593BCA2B576 /* IShellApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54B419B83DC5E8531E4AC604 /* IShellApp.swift */; };
+		2930A68F88816BC78F4EE83D /* SpaceGrotesk-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B370FC29DA893278BD98A052 /* SpaceGrotesk-Bold.ttf */; };
+		2DA6AE2688F7134D7BF19117 /* Authorizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8BC58CC03AB8C02E4BDF80B /* Authorizer.swift */; };
+		3F250CF98C685C4656C9F474 /* ApprovalSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24931D2B1A0992078446382C /* ApprovalSheet.swift */; };
+		4EC594BC55876ECDCD1A6EB7 /* TerminalScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A64DDC0105568939AC99888 /* TerminalScreen.swift */; };
 		534EB059AF75C4800DAB3661 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4A028CBB7209A72C41893D96 /* Assets.xcassets */; };
+		5530B53F76F0B71C49766EB5 /* AppLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEB59E029C0270C192E1E72B /* AppLock.swift */; };
+		58BCD601E670196B18994D59 /* ActivityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77BF9079BE57824B25B035D4 /* ActivityView.swift */; };
+		59A4D07EE93C56D18A47182D /* SwiftTerm in Frameworks */ = {isa = PBXBuildFile; productRef = 8ECCB9F16B3BE70C6223A6BB /* SwiftTerm */; };
 		5C733E44BE56C1760ABD2FD7 /* DeviceKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4FD3C08330379AC19E9CCA6 /* DeviceKeys.swift */; };
-		9CF4FBDD738D26E1CF40EBE7 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA937018417C3EA7C0CC5128 /* DashboardView.swift */; };
+		5FA45C67170D9E7424AC3B13 /* ServerSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F1B60CAEB728B4D7B9010A5 /* ServerSession.swift */; };
+		6D132B2B3069379E7AE794F5 /* Server.swift in Sources */ = {isa = PBXBuildFile; fileRef = E67DD5C33252A74D8335DE3E /* Server.swift */; };
+		7607E9F0BBD4CB0E86B7C3F8 /* SpaceGrotesk-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E8E3E11639A06DF221B5372E /* SpaceGrotesk-Medium.ttf */; };
+		767CA9E8F4C64AA4B7E89850 /* MainTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 122C662A4257B45C68EA0E82 /* MainTabs.swift */; };
+		77D7CFDE1C553EEDA494628D /* IBMPlexSansArabic-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C2A9B3264359DC5641B2A08E /* IBMPlexSansArabic-SemiBold.ttf */; };
+		7900E9FF09D441851B41344F /* OverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0303C028A4C3FDC685580168 /* OverviewView.swift */; };
+		7AE05419394E7266834F762A /* SSHTerminalScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 966385109B15D0D9B1505942 /* SSHTerminalScreen.swift */; };
+		7AEC8C0E09362E4E3BF0564A /* ServerScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B0A009C7B40B5317F815E99 /* ServerScreen.swift */; };
+		841D9571D0A34E0C312D82A0 /* AddServerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B116D3452706D0BEB1FE4DE0 /* AddServerView.swift */; };
+		8941E01D7CC1C5D5911B292E /* ProjectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72D544AB44D1F89A163F0F75 /* ProjectView.swift */; };
+		8CBD29765E8D83846CCFE2BB /* KeyCatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A78F185DECEFC72C7126C83A /* KeyCatcher.swift */; };
+		9DC4C5B91EE56F7797F00C31 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAACF703A6665FB3C5F771D5 /* SettingsView.swift */; };
+		9F89163CF74321CD2C1ABD16 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAF57505FD71E35471DCE663 /* Theme.swift */; };
+		AD43B8C0D00745D19B72ADE0 /* IShellSSH in Frameworks */ = {isa = PBXBuildFile; productRef = 444475CE4998A51532DFD987 /* IShellSSH */; };
 		B2CD7DAF8724D0B017D19005 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 28C4BD0A76D0EDC6F35AB948 /* Localizable.strings */; };
+		B4138F28AB6F1C480CFEE385 /* MonitorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 487F4EEFEBE0786F8F246C76 /* MonitorView.swift */; };
 		BBDCA39C6BA43DAC6A52FB91 /* IShellCore in Frameworks */ = {isa = PBXBuildFile; productRef = C287C60D5DE8401813725307 /* IShellCore */; };
+		BC5D1603ADF23783F886B95F /* TerminalsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 997FB72FC3B2C3E56AFB5DEF /* TerminalsView.swift */; };
 		D2EB74B6AEB2E4859264A497 /* PinnedTLSTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32573776C84BE00D8AB98630 /* PinnedTLSTransport.swift */; };
+		D96E27DB2E0FB1BBD8A861DC /* IBMPlexSansArabic-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 06D9B339A373AA9528DC981E /* IBMPlexSansArabic-Regular.ttf */; };
 		D984D8D2892DEBB89C07D02F /* ScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7E654BE3C7B2003B3BC1C74 /* ScannerView.swift */; };
+		DA0D1888B54B74B6E5EB9161 /* ServersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54E664FFD5C4EB887D3EBC92 /* ServersView.swift */; };
 		DB0A0826DA6A4F1F2A155ADC /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A8FF7310D5D65C7B6F9F35F /* AppModel.swift */; };
+		E1E38602926D235FAEA14363 /* ServerSecrets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31AA59124DFAB89031099285 /* ServerSecrets.swift */; };
 		E8387D8E642EB5C357DD60FC /* PairView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA22B0B8EEB3FEDC779F940A /* PairView.swift */; };
+		EBC6936FF53A9DE3F91FE3F4 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E863F3367C31B8C1B3587F6 /* Components.swift */; };
+		EF8C0AEBC6B92AE129D57847 /* QuickCommandsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2AC21FCAD4E47C63A369C8B /* QuickCommandsView.swift */; };
+		F541EE38BB9AF8C7D8B7F88E /* QuickCommandStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E0F0B55813CFA0AEFA2718D /* QuickCommandStore.swift */; };
+		F82BC5ACBA9A283EBBD3AEB6 /* MonitorModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC8043538FDC419AF04217EB /* MonitorModel.swift */; };
+		F8B28BE95B517B9C08BBC3AC /* OFL-SpaceGrotesk.txt in Resources */ = {isa = PBXBuildFile; fileRef = 112DA082AE987628D5D72A1E /* OFL-SpaceGrotesk.txt */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		0303C028A4C3FDC685580168 /* OverviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverviewView.swift; sourceTree = "<group>"; };
+		06D9B339A373AA9528DC981E /* IBMPlexSansArabic-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexSansArabic-Regular.ttf"; sourceTree = "<group>"; };
+		0B12BED0AB7F5CA574B9D239 /* IShellSSH */ = {isa = PBXFileReference; lastKnownFileType = folder; name = IShellSSH; path = Packages/IShellSSH; sourceTree = SOURCE_ROOT; };
+		0F2E5304F12934B878FF50ED /* OFL-IBMPlex.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OFL-IBMPlex.txt"; sourceTree = "<group>"; };
+		112DA082AE987628D5D72A1E /* OFL-SpaceGrotesk.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OFL-SpaceGrotesk.txt"; sourceTree = "<group>"; };
+		122C662A4257B45C68EA0E82 /* MainTabs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabs.swift; sourceTree = "<group>"; };
+		24931D2B1A0992078446382C /* ApprovalSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApprovalSheet.swift; sourceTree = "<group>"; };
 		2A8FF7310D5D65C7B6F9F35F /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		2E863F3367C31B8C1B3587F6 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
+		31AA59124DFAB89031099285 /* ServerSecrets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerSecrets.swift; sourceTree = "<group>"; };
 		32573776C84BE00D8AB98630 /* PinnedTLSTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinnedTLSTransport.swift; sourceTree = "<group>"; };
+		35746398715E632D2A516DB3 /* ProblemText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProblemText.swift; sourceTree = "<group>"; };
+		487F4EEFEBE0786F8F246C76 /* MonitorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonitorView.swift; sourceTree = "<group>"; };
 		4A028CBB7209A72C41893D96 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4C9873063C63404C96A6FD3F /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		54B419B83DC5E8531E4AC604 /* IShellApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IShellApp.swift; sourceTree = "<group>"; };
+		54E664FFD5C4EB887D3EBC92 /* ServersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServersView.swift; sourceTree = "<group>"; };
 		5A1594B988667791A6CA7342 /* IShellCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = IShellCore; path = Packages/IShellCore; sourceTree = SOURCE_ROOT; };
 		5C28D0E14CC350EA27DB8E7D /* IShell.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = IShell.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5E0F0B55813CFA0AEFA2718D /* QuickCommandStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickCommandStore.swift; sourceTree = "<group>"; };
+		686492BE564587E6E7EA5F78 /* SpaceGrotesk-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SpaceGrotesk-Regular.ttf"; sourceTree = "<group>"; };
+		72D544AB44D1F89A163F0F75 /* ProjectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectView.swift; sourceTree = "<group>"; };
+		77BF9079BE57824B25B035D4 /* ActivityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityView.swift; sourceTree = "<group>"; };
+		8B0A009C7B40B5317F815E99 /* ServerScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerScreen.swift; sourceTree = "<group>"; };
+		8F1B60CAEB728B4D7B9010A5 /* ServerSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerSession.swift; sourceTree = "<group>"; };
+		966385109B15D0D9B1505942 /* SSHTerminalScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHTerminalScreen.swift; sourceTree = "<group>"; };
+		997FB72FC3B2C3E56AFB5DEF /* TerminalsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalsView.swift; sourceTree = "<group>"; };
+		9A64DDC0105568939AC99888 /* TerminalScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalScreen.swift; sourceTree = "<group>"; };
+		A2AC21FCAD4E47C63A369C8B /* QuickCommandsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickCommandsView.swift; sourceTree = "<group>"; };
+		A7035EC83EC7A1467826EBCD /* IBMPlexSansArabic-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexSansArabic-Medium.ttf"; sourceTree = "<group>"; };
+		A78F185DECEFC72C7126C83A /* KeyCatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyCatcher.swift; sourceTree = "<group>"; };
+		A8BC58CC03AB8C02E4BDF80B /* Authorizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Authorizer.swift; sourceTree = "<group>"; };
+		AEB59E029C0270C192E1E72B /* AppLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLock.swift; sourceTree = "<group>"; };
+		B116D3452706D0BEB1FE4DE0 /* AddServerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddServerView.swift; sourceTree = "<group>"; };
+		B370FC29DA893278BD98A052 /* SpaceGrotesk-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SpaceGrotesk-Bold.ttf"; sourceTree = "<group>"; };
 		B39E725FD88B907C1C407003 /* PairedPC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairedPC.swift; sourceTree = "<group>"; };
 		BA22B0B8EEB3FEDC779F940A /* PairView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairView.swift; sourceTree = "<group>"; };
-		BA937018417C3EA7C0CC5128 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
+		BC8043538FDC419AF04217EB /* MonitorModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonitorModel.swift; sourceTree = "<group>"; };
 		BE85A1343A8A2AE7262C2025 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/Localizable.strings; sourceTree = "<group>"; };
+		C2A9B3264359DC5641B2A08E /* IBMPlexSansArabic-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexSansArabic-SemiBold.ttf"; sourceTree = "<group>"; };
 		C382C5D818B2B53472D88F52 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		CAACF703A6665FB3C5F771D5 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		CE3A665F72372054F5BEBB90 /* ActivityLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityLog.swift; sourceTree = "<group>"; };
 		D4FD3C08330379AC19E9CCA6 /* DeviceKeys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceKeys.swift; sourceTree = "<group>"; };
+		DAF57505FD71E35471DCE663 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		E67DD5C33252A74D8335DE3E /* Server.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Server.swift; sourceTree = "<group>"; };
 		E7E654BE3C7B2003B3BC1C74 /* ScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScannerView.swift; sourceTree = "<group>"; };
+		E8E3E11639A06DF221B5372E /* SpaceGrotesk-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SpaceGrotesk-Medium.ttf"; sourceTree = "<group>"; };
+		FDAC76BB481D66C85788A820 /* ConnectionCheckSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionCheckSheet.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -44,6 +115,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				BBDCA39C6BA43DAC6A52FB91 /* IShellCore in Frameworks */,
+				AD43B8C0D00745D19B72ADE0 /* IShellSSH in Frameworks */,
+				59A4D07EE93C56D18A47182D /* SwiftTerm in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -62,7 +135,14 @@
 		0EA59D6AE253A942802886A9 /* Features */ = {
 			isa = PBXGroup;
 			children = (
-				BA937018417C3EA7C0CC5128 /* DashboardView.swift */,
+				77BF9079BE57824B25B035D4 /* ActivityView.swift */,
+				24931D2B1A0992078446382C /* ApprovalSheet.swift */,
+				122C662A4257B45C68EA0E82 /* MainTabs.swift */,
+				0303C028A4C3FDC685580168 /* OverviewView.swift */,
+				72D544AB44D1F89A163F0F75 /* ProjectView.swift */,
+				CAACF703A6665FB3C5F771D5 /* SettingsView.swift */,
+				997FB72FC3B2C3E56AFB5DEF /* TerminalsView.swift */,
+				79A0567C14725E0A2107D72B /* Terminal */,
 			);
 			path = Features;
 			sourceTree = "<group>";
@@ -77,16 +157,33 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+		35E6B78A0164DA1892CEBDBF /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				A7035EC83EC7A1467826EBCD /* IBMPlexSansArabic-Medium.ttf */,
+				06D9B339A373AA9528DC981E /* IBMPlexSansArabic-Regular.ttf */,
+				C2A9B3264359DC5641B2A08E /* IBMPlexSansArabic-SemiBold.ttf */,
+				0F2E5304F12934B878FF50ED /* OFL-IBMPlex.txt */,
+				112DA082AE987628D5D72A1E /* OFL-SpaceGrotesk.txt */,
+				B370FC29DA893278BD98A052 /* SpaceGrotesk-Bold.ttf */,
+				E8E3E11639A06DF221B5372E /* SpaceGrotesk-Medium.ttf */,
+				686492BE564587E6E7EA5F78 /* SpaceGrotesk-Regular.ttf */,
+			);
+			path = Fonts;
+			sourceTree = "<group>";
+		};
 		386E76C4BD6F606FC362AAD2 /* IShell */ = {
 			isa = PBXGroup;
 			children = (
 				4A028CBB7209A72C41893D96 /* Assets.xcassets */,
 				15D8E3627A2920C51574E1BD /* App */,
 				CA412A13DD882E8BD44533D9 /* Connection */,
+				DCF3374E20E9CC36861A6A01 /* Design */,
 				0EA59D6AE253A942802886A9 /* Features */,
 				F873381E006DE4AF2FA78D05 /* Pairing */,
 				5E39A6040775A88524ED8AF5 /* Resources */,
 				8116C3E43E34DA3C883BF21C /* Security */,
+				75DC2CB7806BC03DB7329283 /* Servers */,
 			);
 			path = IShell;
 			sourceTree = "<group>";
@@ -94,14 +191,47 @@
 		5E39A6040775A88524ED8AF5 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				35E6B78A0164DA1892CEBDBF /* Fonts */,
 				28C4BD0A76D0EDC6F35AB948 /* Localizable.strings */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
 		};
+		75DC2CB7806BC03DB7329283 /* Servers */ = {
+			isa = PBXGroup;
+			children = (
+				CE3A665F72372054F5BEBB90 /* ActivityLog.swift */,
+				B116D3452706D0BEB1FE4DE0 /* AddServerView.swift */,
+				A8BC58CC03AB8C02E4BDF80B /* Authorizer.swift */,
+				FDAC76BB481D66C85788A820 /* ConnectionCheckSheet.swift */,
+				BC8043538FDC419AF04217EB /* MonitorModel.swift */,
+				487F4EEFEBE0786F8F246C76 /* MonitorView.swift */,
+				35746398715E632D2A516DB3 /* ProblemText.swift */,
+				5E0F0B55813CFA0AEFA2718D /* QuickCommandStore.swift */,
+				A2AC21FCAD4E47C63A369C8B /* QuickCommandsView.swift */,
+				E67DD5C33252A74D8335DE3E /* Server.swift */,
+				8B0A009C7B40B5317F815E99 /* ServerScreen.swift */,
+				31AA59124DFAB89031099285 /* ServerSecrets.swift */,
+				8F1B60CAEB728B4D7B9010A5 /* ServerSession.swift */,
+				54E664FFD5C4EB887D3EBC92 /* ServersView.swift */,
+				966385109B15D0D9B1505942 /* SSHTerminalScreen.swift */,
+			);
+			path = Servers;
+			sourceTree = "<group>";
+		};
+		79A0567C14725E0A2107D72B /* Terminal */ = {
+			isa = PBXGroup;
+			children = (
+				A78F185DECEFC72C7126C83A /* KeyCatcher.swift */,
+				9A64DDC0105568939AC99888 /* TerminalScreen.swift */,
+			);
+			path = Terminal;
+			sourceTree = "<group>";
+		};
 		8116C3E43E34DA3C883BF21C /* Security */ = {
 			isa = PBXGroup;
 			children = (
+				AEB59E029C0270C192E1E72B /* AppLock.swift */,
 				D4FD3C08330379AC19E9CCA6 /* DeviceKeys.swift */,
 				B39E725FD88B907C1C407003 /* PairedPC.swift */,
 			);
@@ -112,6 +242,7 @@
 			isa = PBXGroup;
 			children = (
 				5A1594B988667791A6CA7342 /* IShellCore */,
+				0B12BED0AB7F5CA574B9D239 /* IShellSSH */,
 			);
 			path = Packages;
 			sourceTree = "<group>";
@@ -130,6 +261,15 @@
 				32573776C84BE00D8AB98630 /* PinnedTLSTransport.swift */,
 			);
 			path = Connection;
+			sourceTree = "<group>";
+		};
+		DCF3374E20E9CC36861A6A01 /* Design */ = {
+			isa = PBXGroup;
+			children = (
+				2E863F3367C31B8C1B3587F6 /* Components.swift */,
+				DAF57505FD71E35471DCE663 /* Theme.swift */,
+			);
+			path = Design;
 			sourceTree = "<group>";
 		};
 		F873381E006DE4AF2FA78D05 /* Pairing */ = {
@@ -159,6 +299,8 @@
 			name = IShell;
 			packageProductDependencies = (
 				C287C60D5DE8401813725307 /* IShellCore */,
+				444475CE4998A51532DFD987 /* IShellSSH */,
+				8ECCB9F16B3BE70C6223A6BB /* SwiftTerm */,
 			);
 			productName = IShell;
 			productReference = 5C28D0E14CC350EA27DB8E7D /* IShell.app */;
@@ -171,7 +313,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 1430;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					4BA9881940A21CA53269CE12 = {
 						DevelopmentTeam = BM492RWXB9;
@@ -189,7 +331,9 @@
 			mainGroup = 08AC81A5FB6E3E7B89DF57B9;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				0FB925B8963B916A6B2BC44B /* XCRemoteSwiftPackageReference "SwiftTerm" */,
 				6146D785C905815E9D65A5D9 /* XCLocalSwiftPackageReference "Packages/IShellCore" */,
+				2AF91B7EE2894FCEB29D02B5 /* XCLocalSwiftPackageReference "Packages/IShellSSH" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = BD9C357FCD651255EECF8F5C /* Products */;
@@ -207,7 +351,15 @@
 			buildActionMask = 2147483647;
 			files = (
 				534EB059AF75C4800DAB3661 /* Assets.xcassets in Resources */,
+				0010BEBD382E68790C26CD42 /* IBMPlexSansArabic-Medium.ttf in Resources */,
+				D96E27DB2E0FB1BBD8A861DC /* IBMPlexSansArabic-Regular.ttf in Resources */,
+				77D7CFDE1C553EEDA494628D /* IBMPlexSansArabic-SemiBold.ttf in Resources */,
 				B2CD7DAF8724D0B017D19005 /* Localizable.strings in Resources */,
+				235A74E8E302FF64CADD0FB6 /* OFL-IBMPlex.txt in Resources */,
+				F8B28BE95B517B9C08BBC3AC /* OFL-SpaceGrotesk.txt in Resources */,
+				2930A68F88816BC78F4EE83D /* SpaceGrotesk-Bold.ttf in Resources */,
+				7607E9F0BBD4CB0E86B7C3F8 /* SpaceGrotesk-Medium.ttf in Resources */,
+				162A83ABBA349A4C76931FC9 /* SpaceGrotesk-Regular.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -218,15 +370,41 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1020224308857C20A42D8534 /* ActivityLog.swift in Sources */,
+				58BCD601E670196B18994D59 /* ActivityView.swift in Sources */,
+				841D9571D0A34E0C312D82A0 /* AddServerView.swift in Sources */,
+				5530B53F76F0B71C49766EB5 /* AppLock.swift in Sources */,
 				DB0A0826DA6A4F1F2A155ADC /* AppModel.swift in Sources */,
-				9CF4FBDD738D26E1CF40EBE7 /* DashboardView.swift in Sources */,
+				3F250CF98C685C4656C9F474 /* ApprovalSheet.swift in Sources */,
+				2DA6AE2688F7134D7BF19117 /* Authorizer.swift in Sources */,
+				EBC6936FF53A9DE3F91FE3F4 /* Components.swift in Sources */,
+				1075456014714EAC2A43F339 /* ConnectionCheckSheet.swift in Sources */,
 				5C733E44BE56C1760ABD2FD7 /* DeviceKeys.swift in Sources */,
 				2739D9220143E593BCA2B576 /* IShellApp.swift in Sources */,
+				8CBD29765E8D83846CCFE2BB /* KeyCatcher.swift in Sources */,
+				767CA9E8F4C64AA4B7E89850 /* MainTabs.swift in Sources */,
+				F82BC5ACBA9A283EBBD3AEB6 /* MonitorModel.swift in Sources */,
+				B4138F28AB6F1C480CFEE385 /* MonitorView.swift in Sources */,
+				7900E9FF09D441851B41344F /* OverviewView.swift in Sources */,
 				E8387D8E642EB5C357DD60FC /* PairView.swift in Sources */,
 				1F0D17B8B2CFF90A4D5D7CEC /* PairedPC.swift in Sources */,
 				D2EB74B6AEB2E4859264A497 /* PinnedTLSTransport.swift in Sources */,
+				1B0E3472CF794D1C03FA45DE /* ProblemText.swift in Sources */,
+				8941E01D7CC1C5D5911B292E /* ProjectView.swift in Sources */,
+				F541EE38BB9AF8C7D8B7F88E /* QuickCommandStore.swift in Sources */,
+				EF8C0AEBC6B92AE129D57847 /* QuickCommandsView.swift in Sources */,
 				22E5FD360FD9B14C3856235B /* RootView.swift in Sources */,
+				7AE05419394E7266834F762A /* SSHTerminalScreen.swift in Sources */,
 				D984D8D2892DEBB89C07D02F /* ScannerView.swift in Sources */,
+				6D132B2B3069379E7AE794F5 /* Server.swift in Sources */,
+				7AEC8C0E09362E4E3BF0564A /* ServerScreen.swift in Sources */,
+				E1E38602926D235FAEA14363 /* ServerSecrets.swift in Sources */,
+				5FA45C67170D9E7424AC3B13 /* ServerSession.swift in Sources */,
+				DA0D1888B54B74B6E5EB9161 /* ServersView.swift in Sources */,
+				9DC4C5B91EE56F7797F00C31 /* SettingsView.swift in Sources */,
+				4EC594BC55876ECDCD1A6EB7 /* TerminalScreen.swift in Sources */,
+				BC5D1603ADF23783F886B95F /* TerminalsView.swift in Sources */,
+				9F89163CF74321CD2C1ABD16 /* Theme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -309,7 +487,7 @@
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.1.6;
+				MARKETING_VERSION = 1.1.25;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -420,7 +598,7 @@
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.1.6;
+				MARKETING_VERSION = 1.1.25;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -456,13 +634,37 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
+		2AF91B7EE2894FCEB29D02B5 /* XCLocalSwiftPackageReference "Packages/IShellSSH" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/IShellSSH;
+		};
 		6146D785C905815E9D65A5D9 /* XCLocalSwiftPackageReference "Packages/IShellCore" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/IShellCore;
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		0FB925B8963B916A6B2BC44B /* XCRemoteSwiftPackageReference "SwiftTerm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/migueldeicaza/SwiftTerm";
+			requirement = {
+				kind = exactVersion;
+				version = 1.21.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
+		444475CE4998A51532DFD987 /* IShellSSH */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = IShellSSH;
+		};
+		8ECCB9F16B3BE70C6223A6BB /* SwiftTerm */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0FB925B8963B916A6B2BC44B /* XCRemoteSwiftPackageReference "SwiftTerm" */;
+			productName = SwiftTerm;
+		};
 		C287C60D5DE8401813725307 /* IShellCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = IShellCore;
