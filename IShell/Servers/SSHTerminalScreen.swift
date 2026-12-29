@@ -1,3 +1,4 @@
+import IShellSSH
 import SwiftTerm
 import SwiftUI
 import UIKit
@@ -84,8 +85,14 @@ private struct SSHTerminalHost: UIViewRepresentable {
         bridge.view = view
         let cols = max(view.getTerminal().cols, 80), rows = max(view.getTerminal().rows, 24)
         Task { @MainActor in
-            await bridge.session.openShell(cols: cols, rows: rows) { [weak view] data in
+            guard !bridge.isGone else { return }
+            bridge.shell = await bridge.session.openShell(cols: cols, rows: rows) { [weak view] data in
                 view?.feed(byteArray: ArraySlice([UInt8](data)))
+            }
+            // The screen went away while the shell was opening.
+            if bridge.isGone {
+                bridge.closeShell()
+                return
             }
             // The view may have been laid out while the shell was opening.
             if let size = bridge.size { bridge.session.resize(cols: size.cols, rows: size.rows) }
@@ -97,7 +104,12 @@ private struct SSHTerminalHost: UIViewRepresentable {
     func updateUIView(_ view: TerminalView, context: Context) {}
 
     static func dismantleUIView(_ view: TerminalView, coordinator: Bridge) {
-        // The screen is going away (or starting over): end the shell, keep the login.
+        // The screen is going away (or starting over): end its shell, keep the login.
+        // When it starts over, the new screen may have opened its own already.
+        MainActor.assumeIsolated {
+            coordinator.isGone = true
+            coordinator.closeShell()
+        }
     }
 }
 
@@ -107,6 +119,14 @@ private final class Bridge: NSObject, TerminalViewDelegate {
     let session: ServerSession
     weak var view: TerminalView?
     var size: (cols: Int, rows: Int)?
+    /// The shell this screen opened, and whether the screen is gone.
+    var shell: ShellSession?
+    var isGone = false
+
+    @MainActor func closeShell() {
+        if let shell { session.closeShell(shell) }
+        shell = nil
+    }
 
     init(session: ServerSession) { self.session = session }
 

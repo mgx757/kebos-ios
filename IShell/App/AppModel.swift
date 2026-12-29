@@ -13,6 +13,9 @@ final class AppModel {
         case online
         /// Waiting to try again.
         case offline
+        /// Face ID was cancelled or failed at sign-in. Nothing is tried again until the user
+        /// asks for it or comes back to the app, or Face ID would appear every few seconds.
+        case notSignedIn
         /// The PC doesn't know this phone any more: it was removed there.
         case removed
     }
@@ -98,6 +101,8 @@ final class AppModel {
     @ObservationIgnored private var sizes: [String: (cols: Int, rows: Int)] = [:]
 
     private var loop: Task<Void, Never>?
+    /// When the connection in use came up; nil until it has.
+    @ObservationIgnored private var onlineSince: ContinuousClock.Instant?
 
     /// `-demo` shows made-up data with no PC (screenshots, App Review);
     /// `-demo-pair` shows the pairing screen. Neither touches the Keychain.
@@ -183,6 +188,8 @@ final class AppModel {
                     transport.close()
                     // The PC answered: another address won't change that.
                     if case .refused = error { throw error }
+                    // Nor will it change a cancelled Face ID.
+                    if error == .signingFailed { throw error }
                     lastError = error
                 } catch {
                     transport.close()
@@ -191,7 +198,11 @@ final class AppModel {
             }
             throw lastError
         } catch let error as ClientError {
-            if case .refused = error { pairing = .failed(key: "pair.error.denied") } else { pairing = .failed(key: "pair.error.network") }
+            switch error {
+            case .refused: pairing = .failed(key: "pair.error.denied")
+            case .signingFailed: pairing = .failed(key: "pair.error.faceID")
+            default: pairing = .failed(key: "pair.error.network")
+            }
         } catch {
             pairing = .failed(key: "pair.error.network")
         }
@@ -693,26 +704,43 @@ final class AppModel {
     // MARK: The connection
 
     func start() {
-        guard !isDemo, loop == nil, let paired, link != .removed else { return }
+        // `.notSignedIn` ends in `stop()` or `retrySignIn()`: the Face ID sheet itself makes the
+        // app inactive and active again, which calls this.
+        guard !isDemo, loop == nil, let paired, link != .removed, link != .notSignedIn else { return }
         loop = Task { [weak self] in
             var attempt = 0
             while !Task.isCancelled {
                 guard let self else { return }
+                self.onlineSince = nil
                 do {
                     try await self.session(with: paired)
-                    attempt = 0
                 } catch ClientError.refused(.authFailed, _) {
                     self.link = .removed
+                    self.loop = nil
+                    return
+                } catch ClientError.signingFailed {
+                    if Task.isCancelled { return }
+                    self.link = .notSignedIn
                     self.loop = nil
                     return
                 } catch {
                     if Task.isCancelled { return }
                     self.link = .offline
                 }
+                // A connection that held starts the waits over. One that ends at once doesn't,
+                // or each try would ask for Face ID a second after the last.
+                if let since = self.onlineSince, since.duration(to: .now) > .seconds(30) { attempt = 0 }
                 try? await Task.sleep(for: .seconds(Backoff.delay(attempt: attempt)))
                 attempt += 1
             }
         }
+    }
+
+    /// The user asks to sign in again after Face ID was cancelled.
+    func retrySignIn() {
+        guard link == .notSignedIn else { return }
+        link = .offline
+        start()
     }
 
     func stop() {
@@ -740,6 +768,7 @@ final class AppModel {
                 self.client = client
                 link = .online
                 online = true
+                onlineSince = .now
                 if tiers.contains(.terminal) { await send(watch.resume()) }
                 let keepAlive = Task {
                     // The PC ends a connection that stays silent for 5 minutes.
@@ -769,6 +798,8 @@ final class AppModel {
                 // A refusal or a connection that was up is not fixed by another address.
                 if online { throw error }
                 if case ClientError.refused = error { throw error }
+                // Another address would only ask for Face ID again.
+                if case ClientError.signingFailed = error { throw error }
                 lastError = error
             }
         }

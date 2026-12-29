@@ -31,10 +31,13 @@ public final class SSHClient: @unchecked Sendable {
 
     public var isOpen: Bool { channel.isActive }
 
-    /// Connects, checks the host key, logs in. Throws an `SSHFailure`.
+    /// Connects, checks the host key, logs in. Throws an `SSHFailure`. `timeout` is for the
+    /// network to answer; then the server has `handshake` seconds to show its key and `login`
+    /// seconds to accept ours. The time a person takes to look at a new key doesn't count.
     public static func connect(
         host: String, port: Int = 22, user: String, credential: SSHCredential,
-        trust: HostTrust, approval: HostKeyApproval, timeout: TimeInterval = 10
+        trust: HostTrust, approval: HostKeyApproval, timeout: TimeInterval = 10,
+        handshake: Int = 15, login: Int = 30
     ) async throws -> SSHClient {
         let group = MultiThreadedEventLoopGroup(numberOfThreads: 1)
         let state = State(host: host, port: port, trust: trust, approval: approval, credential: credential, user: user)
@@ -49,6 +52,11 @@ public final class SSHClient: @unchecked Sendable {
             }
             .connectTimeout(.seconds(Int64(timeout)))
             .channelOption(ChannelOptions.socket(SocketOptionLevel(IPPROTO_TCP), TCP_NODELAY), value: 1)
+            // A server that is gone without a word is noticed in about a minute.
+            .channelOption(ChannelOptions.socket(SocketOptionLevel(SOL_SOCKET), SO_KEEPALIVE), value: 1)
+            .channelOption(ChannelOptions.socket(SocketOptionLevel(IPPROTO_TCP), Self.keepAliveIdle), value: 30)
+            .channelOption(ChannelOptions.socket(SocketOptionLevel(IPPROTO_TCP), TCP_KEEPINTVL), value: 10)
+            .channelOption(ChannelOptions.socket(SocketOptionLevel(IPPROTO_TCP), TCP_KEEPCNT), value: 3)
         let channel: Channel
         do {
             channel = try await bootstrap.connect(host: host, port: port).get()
@@ -57,6 +65,8 @@ public final class SSHClient: @unchecked Sendable {
             throw SSHFailure.unreachable(Self.describe(error))
         }
         let client = SSHClient(group: group, channel: channel, state: state)
+        let limit = state.limit(channel, handshake: handshake, login: login)
+        defer { limit.cancel() }
         do {
             // A channel opens only once the login has gone through, so opening
             // and closing one is how we learn that it did.
@@ -76,13 +86,35 @@ public final class SSHClient: @unchecked Sendable {
         return client
     }
 
+    #if canImport(Darwin)
+    private static let keepAliveIdle = TCP_KEEPALIVE
+    #else
+    private static let keepAliveIdle = TCP_KEEPIDLE
+    #endif
+
     /// Runs one command. Output beyond `maxBytes` (each of stdout and stderr) is dropped.
-    public func run(_ command: String, maxBytes: Int = 1 << 20) async throws -> CommandResult {
+    /// After `timeout` seconds, if given, it stops waiting and throws; the command itself may go on.
+    public func run(_ command: String, maxBytes: Int = 1 << 20, timeout: Int? = nil) async throws -> CommandResult {
         let done = channel.eventLoop.makePromise(of: Void.self)
         let handler = SessionHandler(limit: maxBytes, done: done) { channel in
             channel.triggerUserOutboundEvent(SSHChannelRequestEvent.ExecRequest(command: command, wantReply: true), promise: nil)
         }
-        _ = try await open(handler)
+        let started = channel.eventLoop.makePromise(of: Channel.self)
+        let limit = timeout.map { seconds in
+            channel.eventLoop.scheduleTask(in: .seconds(Int64(seconds))) {
+                started.fail(SSHFailure.closed("timed out"))
+                done.fail(SSHFailure.closed("timed out"))
+            }
+        }
+        defer { limit?.cancel() }
+        let child: Channel
+        do {
+            child = try await open(handler, created: started)
+        } catch {
+            done.fail(error)
+            throw error
+        }
+        defer { child.close(promise: nil) }
         do { try await done.futureResult.get() } catch { throw state.explain(error) }
         return CommandResult(status: handler.exitStatus, stdout: handler.stdout, stderr: handler.stderr, truncated: handler.truncated)
     }
@@ -107,9 +139,15 @@ public final class SSHClient: @unchecked Sendable {
         try? await group.shutdownGracefully()
     }
 
-    private func open(_ handler: SessionHandler) async throws -> Channel {
-        let ssh = try await channel.pipeline.handler(type: NIOSSHHandler.self).get()
-        let created = channel.eventLoop.makePromise(of: Channel.self)
+    private func open(_ handler: SessionHandler, created: EventLoopPromise<Channel>? = nil) async throws -> Channel {
+        let created = created ?? channel.eventLoop.makePromise(of: Channel.self)
+        let ssh: NIOSSHHandler
+        do {
+            ssh = try await channel.pipeline.handler(type: NIOSSHHandler.self).get()
+        } catch {
+            created.fail(error)
+            throw state.explain(error)
+        }
         state.watch(channel) { created.fail($0) }
         // NIOSSH wants this called on the connection's own event loop.
         channel.eventLoop.execute {
@@ -164,6 +202,8 @@ final class State: @unchecked Sendable {
     let hostKey: HostKeyCheck
     let auth: Auth
     let errors = ParentErrors()
+    private let lock = NSLock()
+    private var timedOut = false
 
     init(host: String, port: Int, trust: HostTrust, approval: HostKeyApproval, credential: SSHCredential, user: String) {
         hostKey = HostKeyCheck(host: host, port: port, trust: trust, approval: approval)
@@ -175,8 +215,28 @@ final class State: @unchecked Sendable {
         channel.closeFuture.whenComplete { _ in fail(SSHFailure.closed(nil)) }
     }
 
+    /// Closes the connection when the server doesn't show its key, or answer the login, in time.
+    /// Counted in ticks of the connection's own loop: signing with Face ID holds the loop, so the
+    /// time it takes isn't counted against the server.
+    func limit(_ channel: Channel, handshake: Int, login: Int) -> RepeatedTask {
+        var waited = 0, sawKey = false
+        return channel.eventLoop.scheduleRepeatedTask(initialDelay: .seconds(1), delay: .seconds(1)) { [self] task in
+            if hostKey.isAsking { return }
+            if !sawKey, hostKey.seen != nil {
+                sawKey = true
+                waited = 0
+            }
+            waited += 1
+            guard waited > (sawKey ? login : handshake) else { return }
+            task.cancel()
+            lock.withLock { timedOut = true }
+            channel.close(promise: nil)
+        }
+    }
+
     func explain(_ error: Error) -> SSHFailure {
         if let failure = error as? SSHFailure, failure != .closed(nil) { return failure }
+        if lock.withLock({ timedOut }) { return .unreachable("timed out") }
         if let changed = hostKey.changedFrom { return .hostKeyChanged(expected: changed, got: hostKey.seen ?? "?") }
         if hostKey.rejected { return .hostKeyRejected }
         if auth.refused { return .loginRefused }
@@ -190,7 +250,7 @@ final class State: @unchecked Sendable {
 final class HostKeyCheck: NIOSSHClientServerAuthenticationDelegate, @unchecked Sendable {
     let host: String, port: Int, trust: HostTrust, approval: HostKeyApproval
     private let lock = NSLock()
-    private var _seen: String?, _algorithm: String?, _changedFrom: String?, _rejected = false
+    private var _seen: String?, _algorithm: String?, _changedFrom: String?, _rejected = false, _asking = false
 
     init(host: String, port: Int, trust: HostTrust, approval: HostKeyApproval) {
         self.host = host; self.port = port; self.trust = trust; self.approval = approval
@@ -200,6 +260,8 @@ final class HostKeyCheck: NIOSSHClientServerAuthenticationDelegate, @unchecked S
     var algorithm: String? { lock.withLock { _algorithm } }
     var changedFrom: String? { lock.withLock { _changedFrom } }
     var rejected: Bool { lock.withLock { _rejected } }
+    /// A person is looking at the server's key.
+    var isAsking: Bool { lock.withLock { _asking } }
 
     func validateHostKey(hostKey: NIOSSHPublicKey, validationCompletePromise: EventLoopPromise<Void>) {
         let fingerprint = Fingerprint.of(hostKey), algorithm = Fingerprint.algorithm(of: hostKey)
@@ -212,8 +274,11 @@ final class HostKeyCheck: NIOSSHClientServerAuthenticationDelegate, @unchecked S
             validationCompletePromise.fail(SSHFailure.hostKeyChanged(expected: expected, got: fingerprint))
         case .firstUse:
             let (host, port, approval) = (host, port, approval)
+            lock.withLock { _asking = true }
             Task {
-                if await approval.approve(host: host, port: port, algorithm: algorithm, fingerprint: fingerprint) {
+                let accepted = await approval.approve(host: host, port: port, algorithm: algorithm, fingerprint: fingerprint)
+                self.lock.withLock { self._asking = false }
+                if accepted {
                     validationCompletePromise.succeed(())
                 } else {
                     self.lock.withLock { self._rejected = true }

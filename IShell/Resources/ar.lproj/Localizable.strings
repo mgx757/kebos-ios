@@ -12,6 +12,7 @@
 "pair.error.version" = "هذا الرمز من إصدار من OLUZA Shell لا يفهمه هذا التطبيق. حدّث التطبيق.";
 "pair.error.denied" = "لم يسمح حاسوبك بالإقران. افتح رمزًا جديدًا هناك وحاول مرة أخرى.";
 "pair.error.network" = "تعذّر الوصول إلى حاسوبك. تأكد أنه يعمل وأن إعداد الهاتف مفعّل وأن الجهازين على شبكة واحدة.";
+"pair.error.faceID" = "لم يُؤكَّد Face ID، فلم يتم الإقران. حاول مرة أخرى.";
 "dashboard.health" = "الصحة";
 "dashboard.cpu" = "المعالج";
 "dashboard.memory" = "الذاكرة";
@@ -30,6 +31,8 @@
 "link.online" = "متصل";
 "link.connecting" = "جارٍ الاتصال…";
 "link.offline" = "غير متصل. تُعاد المحاولة.";
+"link.notSignedIn" = "لم يُسجَّل الدخول. لم يُؤكَّد Face ID.";
+"link.signIn" = "تسجيل الدخول";
 "link.removed" = "أُزيل هذا الهاتف من حاسوبك.";
 "link.removedNote" = "انسَ هذا الحاسوب أدناه ثم أعد الإقران.";
 
@@ -64,6 +67,7 @@
 "kpi.sessions" = "الجلسات";
 "kpi.ports" = "منافذ مفتوحة";
 "link.pillOffline" = "غير متصل";
+"link.pillNotSignedIn" = "لم يُسجَّل الدخول";
 "link.pillRemoved" = "أُزيل";
 "terminals.title" = "الجلسات";
 "terminals.offTitle" = "الطرفيات متوقفة";

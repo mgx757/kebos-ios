@@ -25,6 +25,8 @@ enum PairedStore {
     private static let account = "paired-pcs"
     /// Before 1.1.20 the phone held one PC, under this name.
     private static let legacyAccount = "paired-pc"
+    /// A book this version can't read, kept instead of being written over.
+    private static let unreadableAccount = "paired-pcs-unreadable"
 
     private static func query(_ account: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
@@ -42,8 +44,9 @@ enum PairedStore {
     }
 
     static func load() -> PairedBook<PairedPC> {
-        if let data = read(account), let book = try? JSONDecoder().decode(PairedBook<PairedPC>.self, from: data) {
-            return book
+        if let data = read(account) {
+            if let book = try? JSONDecoder().decode(PairedBook<PairedPC>.self, from: data) { return book }
+            try? write(data, to: unreadableAccount)
         }
         // The one PC of an earlier version becomes the first of the book.
         if let data = read(legacyAccount), let old = try? JSONDecoder().decode(PairedPC.self, from: data) {
@@ -58,16 +61,25 @@ enum PairedStore {
     static func save(_ book: PairedBook<PairedPC>) throws {
         guard !book.isEmpty else { forget(); return }
         let data = try JSONEncoder().encode(book)
-        SecItemDelete(query(account) as CFDictionary)
-        var item = query(account)
-        item[kSecValueData as String] = data
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        let status = SecItemAdd(item as CFDictionary, nil)
+        try write(data, to: account)
+    }
+
+    /// Replaces the item in one step, so a failure leaves the old one in place.
+    private static func write(_ data: Data, to account: String) throws {
+        let values: [String: Any] = [
+            kSecValueData as String: data,
+            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+        ]
+        var status = SecItemUpdate(query(account) as CFDictionary, values as CFDictionary)
+        if status == errSecItemNotFound {
+            status = SecItemAdd(query(account).merging(values) { $1 } as CFDictionary, nil)
+        }
         guard status == errSecSuccess else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
     }
 
     static func forget() {
         SecItemDelete(query(account) as CFDictionary)
         SecItemDelete(query(legacyAccount) as CFDictionary)
+        SecItemDelete(query(unreadableAccount) as CFDictionary)
     }
 }

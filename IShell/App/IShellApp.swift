@@ -24,6 +24,11 @@ struct IShellApp: App {
                 .onChange(of: phase, initial: true) { _, phase in
                     // iOS ends a connection a few seconds after the app leaves
                     // the screen, so the app closes it itself and opens it again.
+                    if phase == .active {
+                        servers.reloadIfNeeded()
+                        quickCommands.reloadIfNeeded()
+                        activity.reloadIfNeeded()
+                    }
                     if phase == .active { model.start() } else if phase == .background { model.stop() }
                     if phase == .background { lock.didEnterBackground() }
                     if phase == .active { Task { await lock.didBecomeActive() } }

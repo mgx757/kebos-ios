@@ -12,6 +12,7 @@
 "pair.error.version" = "This code is from a version of OLUZA Shell this app does not understand. Update the app.";
 "pair.error.denied" = "Your computer did not allow the pairing. Open a new code there and try again.";
 "pair.error.network" = "Could not reach your computer. Check that it is on, that the phone setting is on, and that both share a network.";
+"pair.error.faceID" = "Face ID wasn’t confirmed, so nothing was paired. Try again.";
 "dashboard.health" = "Health";
 "dashboard.cpu" = "Processor";
 "dashboard.memory" = "Memory";
@@ -30,6 +31,8 @@
 "link.online" = "Connected";
 "link.connecting" = "Connecting…";
 "link.offline" = "Not connected. Trying again.";
+"link.notSignedIn" = "Not signed in. Face ID wasn’t confirmed.";
+"link.signIn" = "Sign in";
 "link.removed" = "This phone was removed from your computer.";
 "link.removedNote" = "Forget this computer below, then pair again.";
 
@@ -64,6 +67,7 @@
 "kpi.sessions" = "Sessions";
 "kpi.ports" = "Open ports";
 "link.pillOffline" = "Offline";
+"link.pillNotSignedIn" = "Signed out";
 "link.pillRemoved" = "Removed";
 "terminals.title" = "Sessions";
 "terminals.offTitle" = "Terminals are off";
