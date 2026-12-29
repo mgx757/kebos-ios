@@ -27,7 +27,7 @@ struct StatusPill: View {
     private var tone: Color {
         switch link {
         case .online: Ink.go
-        case .connecting, .offline: Ink.amber
+        case .connecting, .offline, .notSignedIn: Ink.amber
         case .removed: Ink.stop
         }
     }
@@ -35,7 +35,7 @@ struct StatusPill: View {
     private var wash: Color {
         switch link {
         case .online: Ink.goWash
-        case .connecting, .offline: Ink.amberWash
+        case .connecting, .offline, .notSignedIn: Ink.amberWash
         case .removed: Ink.stopWash
         }
     }
@@ -45,6 +45,7 @@ struct StatusPill: View {
         case .online: "link.online"
         case .connecting: "link.connecting"
         case .offline: "link.pillOffline"
+        case .notSignedIn: "link.pillNotSignedIn"
         case .removed: "link.pillRemoved"
         }
     }
@@ -53,6 +54,7 @@ struct StatusPill: View {
 /// Shown above everything when the phone is not connected.
 struct LinkBanner: View {
     let link: AppModel.Link
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -65,6 +67,14 @@ struct LinkBanner: View {
             case .offline:
                 Dot(color: Ink.amber).padding(.top, 5)
                 Text("link.offline").foregroundStyle(Ink.amber)
+            case .notSignedIn:
+                Dot(color: Ink.amber).padding(.top, 5)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("link.notSignedIn").foregroundStyle(Ink.amber)
+                    Button("link.signIn") { model.retrySignIn() }
+                        .buttonStyle(AmberButton())
+                        .frame(maxWidth: 220)
+                }
             case .removed:
                 Dot(color: Ink.stop).padding(.top, 5)
                 VStack(alignment: .leading, spacing: 4) {
@@ -78,13 +88,14 @@ struct LinkBanner: View {
         .padding(.horizontal, 14).padding(.vertical, 11)
         .background(tint, in: RoundedRectangle(cornerRadius: Radius.medium))
         .overlay(RoundedRectangle(cornerRadius: Radius.medium).stroke(Ink.line, lineWidth: 1))
-        .accessibilityElement(children: .combine)
+        // The button must stay one of its own for VoiceOver.
+        .accessibilityElement(children: link == .notSignedIn ? .contain : .combine)
     }
 
     private var tint: Color {
         switch link {
         case .online: .clear
-        case .connecting, .offline: Ink.amberWash
+        case .connecting, .offline, .notSignedIn: Ink.amberWash
         case .removed: Ink.stopWash
         }
     }

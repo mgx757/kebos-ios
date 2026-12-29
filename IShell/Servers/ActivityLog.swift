@@ -24,18 +24,22 @@ extension ActivityEntry {
 
 @MainActor @Observable final class ActivityLog {
     private(set) var entries: [ActivityEntry]
-    @ObservationIgnored private let url: URL?
+    @ObservationIgnored private let file: ListFile<ActivityEntry>?
 
     init() {
         if ProcessInfo.processInfo.arguments.contains("-demo") {
-            url = nil
+            file = nil
             entries = []
             return
         }
-        let directory = (try? FileManager.default.url(
-            for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)) ?? FileManager.default.temporaryDirectory
-        url = directory.appendingPathComponent("activity-log.json")
-        entries = (url.flatMap { try? Data(contentsOf: $0) }).flatMap { try? JSONDecoder().decode([ActivityEntry].self, from: $0) } ?? []
+        let file = ListFile<ActivityEntry>(name: "activity-log.json")
+        self.file = file
+        entries = file.load()
+    }
+
+    /// Reads the list again if it couldn't be read when the app started.
+    func reloadIfNeeded() {
+        if let file, !file.isLoaded { entries = file.load() }
     }
 
     func record(_ action: ServerAction, on server: Server, ok: Bool) {
@@ -43,8 +47,7 @@ extension ActivityEntry {
             serverId: server.id, serverName: server.name, verb: action.verb.rawValue,
             target: action.target, isContainer: action.isContainer, ok: ok), at: 0)
         entries = Array(entries.prefix(200))
-        guard let url, let data = try? JSONEncoder().encode(entries) else { return }
-        try? data.write(to: url, options: [.atomic, .completeFileProtection])
+        file?.save(entries)
     }
 
     /// A saved command was run and its result shown. Only its name is kept, never the command or what came back.
@@ -53,14 +56,12 @@ extension ActivityEntry {
             serverId: server.id, serverName: server.name, verb: "run",
             target: name, isContainer: false, ok: ok), at: 0)
         entries = Array(entries.prefix(200))
-        guard let url, let data = try? JSONEncoder().encode(entries) else { return }
-        try? data.write(to: url, options: [.atomic, .completeFileProtection])
+        file?.save(entries)
     }
 
     func clear() {
         entries = []
-        guard let url else { return }
-        try? FileManager.default.removeItem(at: url)
+        file?.save(entries)
     }
 
     func recent(for server: Server.ID, limit: Int = 5) -> [ActivityEntry] {

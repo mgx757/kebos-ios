@@ -32,6 +32,8 @@ public enum ClientError: Error, Equatable {
     case unsupportedProtocol
     /// The key or a parameter could not be put into a signature.
     case cannotSign
+    /// The key did not sign: Face ID was cancelled, or the key is gone.
+    case signingFailed
 }
 
 /// One connection to OLUZA Shell: the handshake, pairing, sign-in, and then the
@@ -70,7 +72,7 @@ public actor Client {
                 cert: invite.certSha256, connection: challenge.connection,
                 token: invite.token, publicKey: key.publicKey)
         else { throw ClientError.cannotSign }
-        let signature = try await key.sign(transcript)
+        let signature = try await Self.sign(transcript, with: key)
         try await send(
             .pair(Pair(token: invite.token, publicKey: key.publicKey,
                        deviceName: deviceName, signature: signature)))
@@ -84,6 +86,11 @@ public actor Client {
         return paired.deviceId
     }
 
+    /// Signs, and tells a signature that wasn't made from a connection that ended.
+    private static func sign(_ message: Data, with key: DeviceKey) async throws -> Data {
+        do { return try await key.sign(message) } catch { throw ClientError.signingFailed }
+    }
+
     /// Signs in as a phone that was paired before. Returns the tiers it holds.
     public func signIn(deviceId: String, certSha256: Data, key: DeviceKey) async throws -> [Tier] {
         guard let device = Hex.decode(deviceId), device.count == 16 else {
@@ -94,7 +101,7 @@ public actor Client {
         let transcript = Transcript.auth(
             cert: certSha256, connection: challenge.connection,
             nonce: challenge.nonce, device: device)
-        try await send(.auth(Auth(deviceId: deviceId, signature: try await key.sign(transcript))))
+        try await send(.auth(Auth(deviceId: deviceId, signature: try await Self.sign(transcript, with: key))))
         guard case let .ready(ready) = try await next().body else {
             throw ClientError.unexpected("ready")
         }

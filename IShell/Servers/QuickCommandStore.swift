@@ -6,18 +6,22 @@ import Observation
 /// the editor says so, and the file is protected while the phone is locked.
 @MainActor @Observable final class QuickCommandStore {
     private(set) var commands: [QuickCommand]
-    @ObservationIgnored private let url: URL?
+    @ObservationIgnored private let file: ListFile<QuickCommand>?
 
     init() {
         if ProcessInfo.processInfo.arguments.contains("-demo") {
-            url = nil
+            file = nil
             commands = QuickCommand.starters.prefix(4).map { QuickCommand(name: $0.name, command: $0.command) }
             return
         }
-        let directory = (try? FileManager.default.url(
-            for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)) ?? FileManager.default.temporaryDirectory
-        url = directory.appendingPathComponent("quick-commands.json")
-        commands = (url.flatMap { try? Data(contentsOf: $0) }).flatMap { try? JSONDecoder().decode([QuickCommand].self, from: $0) } ?? []
+        let file = ListFile<QuickCommand>(name: "quick-commands.json")
+        self.file = file
+        commands = file.load()
+    }
+
+    /// Reads the list again if it couldn't be read when the app started.
+    func reloadIfNeeded() {
+        if let file, !file.isLoaded { commands = file.load() }
     }
 
     func commands(for server: Server.ID) -> [QuickCommand] { commands.filter { $0.applies(to: server) } }
@@ -53,7 +57,6 @@ import Observation
     }
 
     private func persist() {
-        guard let url, let data = try? JSONEncoder().encode(commands) else { return }
-        try? data.write(to: url, options: [.atomic, .completeFileProtection])
+        file?.save(commands)
     }
 }

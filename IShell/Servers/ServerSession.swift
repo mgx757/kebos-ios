@@ -113,20 +113,37 @@ import Observation
 
     // MARK: The terminal
 
-    /// Opens the shell and feeds what it prints to `sink`.
-    func openShell(cols: Int, rows: Int, sink: @escaping @MainActor (Data) -> Void) async {
-        guard let client else { return }
+    /// Opens the shell and feeds what it prints to `sink`. One at a time: an earlier one ends.
+    /// Keep what it returns, to end that shell with `closeShell`.
+    func openShell(cols: Int, rows: Int, sink: @escaping @MainActor (Data) -> Void) async -> ShellSession? {
+        guard let client else { return nil }
+        if let shell { closeShell(shell) }
         shellEnded = false
         do {
-            let shell = try await client.openShell(cols: cols, rows: rows)
-            self.shell = shell
+            let opened = try await client.openShell(cols: cols, rows: rows)
+            // Another screen opened one meanwhile.
+            if let shell { closeShell(shell) }
+            shell = opened
             reader = Task { [weak self] in
-                for await chunk in shell.output { sink(chunk) }
-                self?.shellEnded = true
+                for await chunk in opened.output { sink(chunk) }
+                // Not when it was closed here, or replaced by a newer one.
+                if let self, self.shell === opened { self.shellEnded = true }
             }
+            return opened
         } catch {
             shellEnded = true
+            return nil
         }
+    }
+
+    /// Ends a shell and keeps the login. A newer shell is not touched.
+    func closeShell(_ old: ShellSession) {
+        if shell === old {
+            reader?.cancel()
+            reader = nil
+            shell = nil
+        }
+        old.close()
     }
 
     /// Runs something on the connection, for the monitor. Fails if there is none.

@@ -18,6 +18,21 @@ final class ClientTests: XCTestCase {
         return (Client(transport: phone, appVersion: "1.0.0"), host, task)
     }
 
+    /// A key whose owner cancels Face ID.
+    private struct CancelledKey: DeviceKey {
+        struct Cancelled: Error {}
+        var publicKey: Data { Data(count: 65) }
+        func sign(_ message: Data) async throws -> Data { throw Cancelled() }
+    }
+
+    func testACancelledFaceIDIsNotTakenForALostConnection() async throws {
+        let (client, host, _) = connect()
+        do {
+            _ = try await client.signIn(deviceId: host.deviceId, certSha256: host.cert, key: CancelledKey())
+            XCTFail("signed in")
+        } catch { XCTAssertEqual(error as? ClientError, .signingFailed) }
+    }
+
     func testPairingThenSigningIn() async throws {
         let key = SoftwareKey()
         let (first, host, _) = connect()

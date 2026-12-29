@@ -1,4 +1,6 @@
 import Foundation
+import NIOCore
+import NIOPosix
 import NIOSSH
 import XCTest
 @testable import IShellSSH
@@ -89,6 +91,35 @@ final class LiveTests: XCTestCase {
         } catch {
             guard case .unreachable? = error as? SSHFailure else { return XCTFail("\(error)") }
         }
+    }
+
+    /// A server that takes the connection and never says a word.
+    func testAServerThatNeverAnswersTheHandshakeTimesOut() async throws {
+        let group = MultiThreadedEventLoopGroup(numberOfThreads: 1)
+        let silent = try await ServerBootstrap(group: group).bind(host: "127.0.0.1", port: 0).get()
+        let port = try XCTUnwrap(silent.localAddress?.port)
+        let started = Date()
+        do {
+            _ = try await SSHClient.connect(
+                host: "127.0.0.1", port: port, user: "x", credential: .password("x"),
+                trust: HostTrust(pinned: nil), approval: FixedApproval(true), handshake: 2)
+            XCTFail("connected")
+        } catch { XCTAssertEqual(error as? SSHFailure, .unreachable("timed out")) }
+        XCTAssertLessThan(Date().timeIntervalSince(started), 10)
+        try await silent.close().get()
+        try await group.shutdownGracefully()
+    }
+
+    func testACommandThatTakesTooLongIsGivenUpAndTheLoginStays() async throws {
+        let s = try server()
+        let client = try await connect(s, .password(s.password))
+        do {
+            _ = try await client.run("sleep 30", timeout: 1)
+            XCTFail("finished")
+        } catch { XCTAssertEqual(error as? SSHFailure, .closed("timed out")) }
+        let after = try await client.run("echo still here", timeout: 10)
+        XCTAssertEqual(after.text, "still here\n")
+        await client.close()
     }
 
     func testOutputBeyondTheLimitIsCutAndSaid() async throws {
